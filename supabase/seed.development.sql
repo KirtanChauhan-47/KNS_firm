@@ -1,0 +1,7 @@
+-- OPTIONAL DEVELOPMENT ONLY. Never run as part of production migration/deployment.
+insert into public.products(name,slug,short_description,description,category,image_url,image_alt,image_caption,specifications,availability_status,is_active)
+values
+('Illustrative Fresh Oyster Mushrooms','illustrative-fresh-oyster-mushrooms','Development fixture — availability unverified.','Illustrative development product for testing catalogue and enquiry integration. Availability must be confirmed directly.','Fresh mushrooms','/images/fresh.webp','Illustrative oyster mushrooms','Illustrative development photography','{"text":"Available on request","applications":["Development preview"]}','enquire',true),
+('Illustrative Planned Dried Mushrooms','illustrative-planned-dried-mushrooms','Development fixture — planned product.','A planned illustrative dried format for development only. This record does not establish commercial availability.','Dried mushrooms','/images/dried.webp','Illustrative dried mushrooms','Illustrative development photography','{"text":"Available on request","applications":["Development preview"]}','planned',true),
+('Illustrative Draft Product','illustrative-draft-product','Unpublished development fixture.','Unpublished product for verifying that drafts cannot be retrieved by public visitors.','Mushroom powder','','','','{"text":"","applications":[]}','planned',false)
+on conflict (slug) do nothing;

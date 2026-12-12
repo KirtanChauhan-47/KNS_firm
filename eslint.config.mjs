@@ -6,6 +6,11 @@ import globals from "globals";
 export default ts.config(
   { ignores: ["**/dist/**", "**/node_modules/**"] },
   {
+    files: ["tools/**/*.mjs"],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...ts.configs.recommended],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },

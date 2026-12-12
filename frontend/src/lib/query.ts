@@ -7,6 +7,13 @@ export function createQueryClient() {
     },
   });
 }
+export const isPrivateQuery = (query: { queryKey: readonly unknown[] }) =>
+  ["admin", "history", "auth-recovery"].includes(String(query.queryKey[0]));
+export async function clearPrivateQueries(client: QueryClient) {
+  await client.cancelQueries({ predicate: isPrivateQuery });
+  client.removeQueries({ predicate: isPrivateQuery });
+  client.getMutationCache().clear();
+}
 export const keys = {
   session: ["session"] as const,
   products: ["products"] as const,
@@ -23,7 +30,7 @@ export const keys = {
 
 export class ServiceError extends Error {
   constructor(
-    readonly code: "DISABLED" | "FORBIDDEN" | "INVALID" | "NOT_FOUND",
+    readonly code: string,
     message: string,
   ) {
     super(message);

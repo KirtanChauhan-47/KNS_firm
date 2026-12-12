@@ -54,16 +54,17 @@ const questions = [
   {
     question: "How can I reach the business now?",
     answer:
-      "Use the published phone, email or WhatsApp details. Submitting the preview form does not send a message.",
+      "Use the published phone, email or WhatsApp details to speak with the business.",
   },
 ];
 
 export default function Wholesale() {
   const [params] = useSearchParams();
   const products = useProducts();
-  const selected =
-    products.data?.find((item) => item.slug === params.get("product"))?.name ??
-    "";
+  const selectedProduct = products.data?.find(
+    (item) => item.slug === params.get("product"),
+  );
+  const selected = selectedProduct?.id ?? selectedProduct?.name ?? "";
   return (
     <>
       <Seo

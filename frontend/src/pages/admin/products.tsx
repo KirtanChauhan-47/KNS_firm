@@ -8,8 +8,8 @@ import { Empty, ErrorState, Loading } from "../../components/common/common";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
 import { CheckField, Field } from "../../components/ui/fields";
-import { availabilityOptions, categories } from "../../config/site";
-import { filterProducts } from "../../features/products/filter";
+import { availabilityOptions, categories, config } from "../../config/site";
+import { Pagination } from "../../components/ui/pagination";
 import { keys } from "../../lib/query";
 import { services } from "../../services";
 import type { Category, Product } from "../../types/domain";
@@ -82,17 +82,22 @@ function ProductEditor({ item, close }: { item?: Product; close: () => void }) {
             .map((value) => value.trim())
             .filter(Boolean),
         },
-        item?.slug,
+        item?.id ?? item?.slug,
       ),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: keys.adminProducts });
       void client.invalidateQueries({ queryKey: keys.products });
+      void client.invalidateQueries({ queryKey: ["admin", "analytics"] });
       close();
     },
   });
   return (
     <Dialog title={item ? "Edit product" : "Add product"} onClose={close}>
-      <p>Changes apply to this preview session.</p>
+      <p>
+        {config.preview
+          ? "Changes apply to this preview session."
+          : "Saved changes persist. Only published products appear in the public catalogue."}
+      </p>
       <form
         className="form-stack"
         noValidate
@@ -162,7 +167,7 @@ function ProductEditor({ item, close }: { item?: Product; close: () => void }) {
             <input {...register("imageCaption")} />
           </Field>
         </div>
-        <CheckField label="Active in public catalogue">
+        <CheckField label="Published in public catalogue">
           <input type="checkbox" {...register("active")} />
         </CheckField>
         {mutation.isError && <ErrorState error={mutation.error} />}
@@ -180,22 +185,36 @@ function ProductEditor({ item, close }: { item?: Product; close: () => void }) {
 
 export default function AdminProducts() {
   const [term, setTerm] = useState("");
+  const [page, setPage] = useState(1);
   const [category, setCategory] = useState<Category | "">("");
   const [visibility, setVisibility] = useState("");
   const [editor, setEditor] = useState<Product | "new">();
   const query = useQuery({
-    queryKey: keys.adminProducts,
-    queryFn: services.products.adminList,
+    queryKey: [...keys.adminProducts, term, category, page, visibility],
+    queryFn: () =>
+      services.pages.products(
+        {
+          search: term,
+          category,
+          page,
+          pageSize: 20,
+          publication:
+            visibility === "active"
+              ? "published"
+              : visibility === "inactive"
+                ? "draft"
+                : "",
+        },
+        true,
+      ),
   });
-  const records = filterProducts(query.data ?? [], term, category).filter(
-    (item) => !visibility || item.active === (visibility === "active"),
-  );
+  const records = query.data?.items ?? [];
   return (
     <>
       <div className="admin-title">
         <div>
           <h1>Products</h1>
-          <p>Manage preview catalogue records and visibility.</p>
+          <p>Manage catalogue records and publication.</p>
         </div>
         <Button onClick={() => setEditor("new")}>
           <Plus size={18} aria-hidden="true" /> Add product
@@ -207,15 +226,19 @@ export default function AdminProducts() {
             <input
               type="search"
               value={term}
-              onChange={(event) => setTerm(event.target.value)}
+              onChange={(event) => {
+                setTerm(event.target.value);
+                setPage(1);
+              }}
             />
           </Field>
           <Field label="Category">
             <select
               value={category}
-              onChange={(event) =>
-                setCategory(event.target.value as Category | "")
-              }
+              onChange={(event) => {
+                setCategory(event.target.value as Category | "");
+                setPage(1);
+              }}
             >
               <option value="">All categories</option>
               {categories.map((value) => (
@@ -226,7 +249,10 @@ export default function AdminProducts() {
           <Field label="Visibility">
             <select
               value={visibility}
-              onChange={(event) => setVisibility(event.target.value)}
+              onChange={(event) => {
+                setVisibility(event.target.value);
+                setPage(1);
+              }}
             >
               <option value="">All products</option>
               <option value="active">Active</option>
@@ -275,6 +301,14 @@ export default function AdminProducts() {
           <Empty title="No products to display">
             Change your filters or add a product.
           </Empty>
+        )}
+        {query.data && (
+          <Pagination
+            page={page}
+            pageSize={20}
+            total={query.data.total}
+            onPage={setPage}
+          />
         )}
       </section>
       {editor && (

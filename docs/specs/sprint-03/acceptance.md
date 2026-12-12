@@ -1,0 +1,20 @@
+# Sprint 3 acceptance
+
+Record results and limitations in handover.md; fixtures are not managed-service evidence.
+
+## Final local results
+
+S3-01–07 code/preparation and local checks passed: 83 unit/API/actual embedded PostgreSQL tests, 14 browser smoke scenarios, frontend/Worker production dry-run builds, type checks/lint, dependency audit (0 vulnerabilities), source-secret pattern scan and public prerender fixture smoke. Formatting and whitespace verified. Full exact evidence and browser timing are in handover.md.
+
+Managed integration: 4 explicitly skipped; no isolated .env.integration.local/test accounts configured. Staging and production acceptance remain **not executed**, including real SMTP/Turnstile, managed RLS/PostgREST, deployed routing/headers/CPU/retention and backup restore. Business/legal/provider-account review and explicit production/domain approval remain open. Existing development credentials were retained and not used for destructive test writes.
+
+## Acceptance checks
+
+- S3-01/02: actual PostgreSQL zero database => 7/30/90 daily points, zero counts, null conversion. IST UTC boundary inclusion/exclusion. Multiple events and submissions per session do not inflate distinct conversion; admins excluded from registrations. Top-N includes historical unpublished products only for admins.
+- S3-03: ordered session funnel never increases at later stages; out-of-order/cross-session events excluded. Sources partition sessions, restricted categories only, no referrer URLs. Activity sorted, stable pagination/filter/range and sanitized fields, persisted enquiries/registrations avoid telemetry duplication.
+- API: guest 401, customer 403; admin report succeeds; bad range/timezone/top/page/type 400; provider error remains error, no fixtures. SQL report denied to anon/customers, raw grants remain absent.
+- UI: all ranges, refresh/timezone/timestamp, skeleton, retry, accessible daily table, zero/no-conversion/no-activity states; enquiries differentiated from orders/revenue.
+- Account: guest sign in/create; customer and admin first-name identity and correct menus; shared details/name/email/company/optional phone/role/read-only/recovery; loading no guest flash; profile retry; provisioning role refresh; logout error honest; confirmed logout/expiry clears private state; Back/refresh/direct URL cannot restore protected content; account switching no cache leakage; keyboard/Escape/outside click/mobile at 320 px.
+- Regression: public catalogue/forms, customer owned history and admin product/enquiry/user workflows; APIs and SQL retain publication/ownership/role protections. Preview auth absent ordinary production.
+- Run npm run verify, browser smoke, integration command, format/diff and dependency audit. Report actual failures/skips. Review bundle/media/metadata/prerender and hosting configuration.
+- Deployment: controlled migrations, secrets/origins/redirects, temporary URLs, backup/restore/rollback and current free-tier limits documented. No external deployment/DNS/write/paid activation without appropriate approval.

@@ -4,6 +4,7 @@ import tailwind from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwind()],
+  server: { proxy: { "/api": "http://127.0.0.1:8787" } },
   build: {
     rolldownOptions: {
       output: {
@@ -18,5 +19,9 @@ export default defineConfig({
       },
     },
   },
-  test: { environment: "jsdom", setupFiles: ["./src/app/test-setup.ts"] },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/app/test-setup.ts"],
+    env: { VITE_ENABLE_PREVIEW: "true" },
+  },
 });

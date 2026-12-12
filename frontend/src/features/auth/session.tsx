@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useNavigate } from "react-router";
 import {
   ErrorState,
   Loading,
@@ -8,23 +8,32 @@ import {
   TextLink,
 } from "../../components/common/common";
 import { Seo } from "../../components/common/seo";
-import { config } from "../../config/site";
-import { keys } from "../../lib/query";
+import { keys, clearPrivateQueries } from "../../lib/query";
+import { useAuthLifecycle } from "./provider";
 import { services } from "../../services";
 import type { Role } from "../../types/domain";
 
 export function useSession() {
-  return useQuery({ queryKey: keys.session, queryFn: services.auth.session });
+  return useQuery({
+    queryKey: keys.session,
+    queryFn: services.auth.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  });
 }
 
 export function useLogout() {
   const client = useQueryClient();
+  const navigate = useNavigate();
   return useMutation({
     mutationFn: services.auth.logout,
-    onSuccess: () => {
+    onSuccess: async () => {
+      window.dispatchEvent(new Event("kns:signed-out"));
+      await client.cancelQueries();
+      await clearPrivateQueries(client);
       client.setQueryData(keys.session, null);
-      client.removeQueries({ queryKey: ["admin"] });
-      client.removeQueries({ queryKey: ["history"] });
+      navigate("/login?notice=signed-out", { replace: true });
       void client.invalidateQueries({ queryKey: keys.products });
     },
   });
@@ -53,8 +62,8 @@ export function AccessNotice({ admin = false }: { admin?: boolean }) {
         eyebrow="Preview access"
         title={admin ? "Admin workspace" : "Customer accounts"}
       >
-        This feature is available in development or an explicit Sprint 1
-        preview.
+        Account services are not configured yet. Please contact the business
+        directly.
       </PageIntro>
       <div className="container section">
         <TextLink to="/">Return to homepage</TextLink>
@@ -63,9 +72,14 @@ export function AccessNotice({ admin = false }: { admin?: boolean }) {
   );
 }
 
-export function RequireRole({ role }: { role: Role }) {
+export function RequireRole({ role }: { role?: Role }) {
   const session = useSession();
-  const action = gateAccess(config.preview, session.data?.profile.role, role);
+  const { expired, signedOut } = useAuthLifecycle();
+  const action = !session.data
+    ? "login"
+    : role && session.data.profile.role !== role
+      ? "forbidden"
+      : "allow";
   const withLandmark = (content: ReactNode) =>
     role === "admin" ? (
       <main id="main-content" tabIndex={-1}>
@@ -74,8 +88,6 @@ export function RequireRole({ role }: { role: Role }) {
     ) : (
       content
     );
-  if (action === "disabled")
-    return withLandmark(<AccessNotice admin={role === "admin"} />);
   if (session.isPending)
     return (
       <div className="container section">
@@ -94,7 +106,15 @@ export function RequireRole({ role }: { role: Role }) {
   if (action === "login")
     return (
       <Navigate
-        to={role === "admin" ? "/login?workspace=admin" : "/login"}
+        to={
+          expired
+            ? "/login?notice=expired"
+            : signedOut
+              ? "/login?notice=signed-out"
+              : role === "admin"
+                ? "/login?workspace=admin"
+                : "/login"
+        }
         replace
       />
     );
@@ -109,11 +129,24 @@ export function RequireRole({ role }: { role: Role }) {
         />
         <PageIntro
           eyebrow="Access restricted"
-          title="This account cannot open that page."
+          title={
+            role === "admin"
+              ? "This page is for administrators."
+              : "This page is for customers."
+          }
         >
           <TextLink to={role === "admin" ? "/account" : "/admin"}>
             Return to your workspace
           </TextLink>
+          <span>Your signed-in role does not have access to this area. </span>
+          <button
+            type="button"
+            className="sub-link"
+            onClick={() => void session.refetch()}
+          >
+            Check access again
+          </button>{" "}
+          <TextLink to="/profile">Account details or switch accounts</TextLink>
         </PageIntro>
       </>,
     );

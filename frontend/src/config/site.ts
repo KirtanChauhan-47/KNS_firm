@@ -14,11 +14,17 @@ export const config = {
   siteUrl: (
     import.meta.env.VITE_SITE_URL || "https://krishnanarmadaagro.com"
   ).replace(/\/$/, ""),
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || "/v1",
+  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || "/api",
+  supabaseUrl: import.meta.env.VITE_SUPABASE_URL || "",
+  supabaseKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "",
+  turnstileSiteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY || "",
+  tracking:
+    import.meta.env.PROD &&
+    import.meta.env.MODE !== "preview" &&
+    import.meta.env.VITE_TRACKING_ENABLED === "true",
   preview:
-    import.meta.env.DEV ||
-    (import.meta.env.MODE === "preview" &&
-      import.meta.env.VITE_ENABLE_PREVIEW === "true"),
+    (import.meta.env.DEV || import.meta.env.MODE === "preview") &&
+    import.meta.env.VITE_ENABLE_PREVIEW === "true",
 };
 
 export const categories = [

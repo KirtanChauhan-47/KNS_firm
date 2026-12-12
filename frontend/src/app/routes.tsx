@@ -4,6 +4,8 @@ import { Loading } from "../components/common/common";
 import PublicLayout from "../components/layout/public-layout";
 import { RequireRole } from "../features/auth/session";
 import Home from "../pages/public/home";
+import { RouteTracking } from "../features/analytics/preferences";
+import { AuthCallback } from "../features/auth/callback";
 
 const Catalogue = lazy(() => import("../pages/public/catalogue"));
 const ProductDetail = lazy(() => import("../pages/public/product-detail"));
@@ -93,6 +95,7 @@ export function AppRoutes() {
   return (
     <>
       <RouteFocus />
+      <RouteTracking />
       <Suspense
         fallback={
           <div className="container section">
@@ -115,6 +118,12 @@ export function AppRoutes() {
             <Route path="register" element={<Register />} />
             <Route path="forgot-password" element={<ForgotPassword />} />
             <Route path="reset-password" element={<ResetPassword />} />
+            <Route path="auth/callback" element={<AuthCallback />} />
+            <Route element={<RequireRole />}>
+              <Route path="profile" element={<AccountLayout />}>
+                <Route index element={<AccountOverview />} />
+              </Route>
+            </Route>
             <Route element={<RequireRole role="customer" />}>
               <Route path="account" element={<AccountLayout />}>
                 <Route index element={<AccountOverview />} />

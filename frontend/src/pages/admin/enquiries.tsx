@@ -4,7 +4,8 @@ import { Empty, ErrorState, Loading } from "../../components/common/common";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
 import { Field } from "../../components/ui/fields";
-import { enquiryStatuses } from "../../config/site";
+import { Pagination } from "../../components/ui/pagination";
+import { config, enquiryStatuses } from "../../config/site";
 import { formatDate } from "../../lib/format";
 import { keys } from "../../lib/query";
 import { services } from "../../services";
@@ -24,10 +25,11 @@ function EnquiryDetails({
     mutationFn: () => services.enquiries.setStatus(entry.id, status),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["admin", "enquiries"] });
+      void client.invalidateQueries({ queryKey: ["admin", "analytics"] });
     },
   });
   return (
-    <Dialog title={"Enquiry " + entry.id} onClose={close}>
+    <Dialog title={"Enquiry " + (entry.reference ?? entry.id)} onClose={close}>
       <dl className="facts">
         <div>
           <dt>Customer</dt>
@@ -98,7 +100,9 @@ function EnquiryDetails({
         {mutation.isError && <ErrorState error={mutation.error} />}
         {mutation.isSuccess && (
           <p className="notice success" role="status">
-            Status saved for this session.
+            {config.preview
+              ? "Status saved for this session."
+              : "Status saved."}
           </p>
         )}
         <Button
@@ -118,26 +122,25 @@ export default function AdminEnquiries() {
   const [term, setTerm] = useState("");
   const [status, setStatus] = useState("");
   const [selected, select] = useState<string>();
+  const [page, setPage] = useState(1);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const query = useQuery({
-    queryKey: keys.adminEnquiries(sample),
-    queryFn: () => services.enquiries.adminList(sample),
+    queryKey: [...keys.adminEnquiries(sample), term, status, page, from, to],
+    queryFn: () =>
+      services.pages.enquiries(
+        { search: term, status, page, pageSize: 20, from, to },
+        true,
+        sample,
+      ),
   });
-  const items =
-    query.data?.filter(
-      (entry) =>
-        (!status || entry.status === status) &&
-        [
-          entry.id,
-          entry.name,
-          entry.company,
-          entry.email,
-          ...entry.requirements.map((line) => line.product),
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(term.trim().toLowerCase()),
-    ) ?? [];
-  const detail = query.data?.find((entry) => entry.id === selected);
+  const items = query.data?.items ?? [];
+  const detailQuery = useQuery({
+    queryKey: ["admin", "enquiries", "detail", selected],
+    queryFn: () => services.pages.enquiry(selected!),
+    enabled: !!selected,
+  });
+  const detail = detailQuery.data;
   return (
     <>
       <div className="admin-title">
@@ -151,21 +154,47 @@ export default function AdminEnquiries() {
           <Field label="Search enquiries">
             <input
               type="search"
-              placeholder="Reference, buyer or product"
+              placeholder="Reference, buyer or company"
               value={term}
-              onChange={(event) => setTerm(event.target.value)}
+              onChange={(event) => {
+                setTerm(event.target.value);
+                setPage(1);
+              }}
             />
           </Field>
           <Field label="Status">
             <select
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
             >
               <option value="">All statuses</option>
               {enquiryStatuses.map((item) => (
                 <option key={item}>{item}</option>
               ))}
             </select>
+          </Field>
+          <Field label="From date">
+            <input
+              type="date"
+              value={from}
+              onChange={(event) => {
+                setFrom(event.target.value);
+                setPage(1);
+              }}
+            />
+          </Field>
+          <Field label="To date">
+            <input
+              type="date"
+              value={to}
+              onChange={(event) => {
+                setTo(event.target.value);
+                setPage(1);
+              }}
+            />
           </Field>
         </div>
         {query.isPending ? (
@@ -187,7 +216,7 @@ export default function AdminEnquiries() {
               </thead>
               <tbody>
                 {items.map((entry) => (
-                  <tr key={entry.id}>
+                  <tr key={entry.reference ?? entry.id}>
                     <th scope="row">{entry.id}</th>
                     <td>
                       {entry.company}
@@ -227,10 +256,27 @@ export default function AdminEnquiries() {
           >
             {term || status
               ? "Change your search or status filter."
-              : "Show sample data to try enquiry management."}
+              : "New customer and guest enquiries will appear here."}
           </Empty>
         )}
+        {query.data && (
+          <Pagination
+            page={page}
+            pageSize={20}
+            total={query.data.total}
+            onPage={setPage}
+          />
+        )}
       </section>
+      {selected && detailQuery.isPending && (
+        <Loading label="Loading enquiry details?" />
+      )}
+      {selected && detailQuery.isError && (
+        <ErrorState
+          error={detailQuery.error}
+          retry={() => void detailQuery.refetch()}
+        />
+      )}
       {detail && (
         <EnquiryDetails
           key={detail.id}

@@ -52,7 +52,8 @@ export const wholesaleSchema = z.object({
         quantity: z
           .number({ error: "Enter a quantity." })
           .positive("Enter a quantity greater than zero.")
-          .max(1000000),
+          .max(1000000)
+          .multipleOf(0.001, "Use at most three decimal places."),
         unit: z.enum(units, { error: "Select a unit." }),
         frequency: z.enum(frequencies, { error: "Select an order frequency." }),
       }),

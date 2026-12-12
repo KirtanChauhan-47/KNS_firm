@@ -1,0 +1,12 @@
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+# Prefer sb_secret_...; legacy service_role JWT supported as fallback.
+SUPABASE_SECRET_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+TURNSTILE_SECRET_KEY=
+# Random server-only HMAC key for non-persisted rate bucket identifiers.
+RATE_LIMIT_SALT=
+APP_ENV=development
+ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+TRACKING_ENABLED=false
+EVENT_RETENTION_DAYS=90

@@ -10,7 +10,8 @@ import { services } from "../../services";
 import type { Profile } from "../../types/domain";
 import { useAdminDataMode } from "./layout";
 
-const pageSize = 5;
+import { Pagination } from "../../components/ui/pagination";
+const pageSize = 20;
 
 export default function AdminUsers() {
   const sample = useAdminDataMode();
@@ -18,18 +19,11 @@ export default function AdminUsers() {
   const [page, setPage] = useState(1);
   const [selected, select] = useState<Profile>();
   const query = useQuery({
-    queryKey: keys.adminUsers(sample),
-    queryFn: () => services.adminUsers.list(sample),
+    queryKey: [...keys.adminUsers(sample), term, page],
+    queryFn: () =>
+      services.pages.users({ search: term, page, pageSize }, sample),
   });
-  const items =
-    query.data?.filter((user) =>
-      [user.name, user.company, user.email, user.role]
-        .join(" ")
-        .toLowerCase()
-        .includes(term.trim().toLowerCase()),
-    ) ?? [];
-  const total = Math.max(1, Math.ceil(items.length / pageSize));
-  const current = Math.min(page, total);
+  const items = query.data?.items ?? [];
   return (
     <>
       <div className="admin-title">
@@ -71,54 +65,39 @@ export default function AdminUsers() {
                   </tr>
                 </thead>
                 <tbody>
-                  {items
-                    .slice((current - 1) * pageSize, current * pageSize)
-                    .map((user) => (
-                      <tr key={user.id}>
-                        <th scope="row">{user.name}</th>
-                        <td>{user.company}</td>
-                        <td className="capitalize">{user.role}</td>
-                        <td>{user.status}</td>
-                        <td>{formatDate(user.createdAt)}</td>
-                        <td>
-                          <Button
-                            variant="outline"
-                            aria-label={"View " + user.name}
-                            onClick={() => select(user)}
-                          >
-                            View
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
+                  {items.map((user) => (
+                    <tr key={user.id}>
+                      <th scope="row">{user.name}</th>
+                      <td>{user.company}</td>
+                      <td className="capitalize">{user.role}</td>
+                      <td>{user.status}</td>
+                      <td>{formatDate(user.createdAt)}</td>
+                      <td>
+                        <Button
+                          variant="outline"
+                          aria-label={"View " + user.name}
+                          onClick={() => select(user)}
+                        >
+                          View
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
-            <div className="pagination" aria-label="User pagination">
-              <Button
-                variant="outline"
-                disabled={current <= 1}
-                onClick={() => setPage(current - 1)}
-              >
-                Previous
-              </Button>
-              <span aria-live="polite">
-                Page {current} of {total}
-              </span>
-              <Button
-                variant="outline"
-                disabled={current >= total}
-                onClick={() => setPage(current + 1)}
-              >
-                Next
-              </Button>
-            </div>
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              total={query.data?.total ?? 0}
+              onPage={setPage}
+            />
           </>
         ) : (
           <Empty title={term ? "No matching users" : "No users to display"}>
             {term
               ? "Try a different search."
-              : "Show sample data to explore the user table."}
+              : "Registered accounts will appear here."}
           </Empty>
         )}
       </section>
