@@ -1,5 +1,13 @@
 # Sprint 3 handover
 
+## GitHub completion follow-up — 2026-12-13
+
+The owner confirms Sprints 1–3 are completed and manually tested locally. Optional visitor analytics debugging is deliberately deferred until after deployment. Visitor tracking remains disabled in all versioned environments/examples; the ignored local frontend/backend tracking flags were also set to false without committing private configuration.
+
+The owner authorised pushing feat/sprint-03-analytics-account to KirtanChauhan-47/KNS_firm, opening a PR into main and merging only after CI passes. Origin and GitHub metadata confirm that repository (currently public). Before pushing, all 240 available Git/reflog blobs were scanned for private environment paths, credential patterns and the actual local private credential: no findings. Only environment examples are tracked. No history rewrite or forced push is needed.
+
+Release verification: npm run verify passed (32 frontend +51 backend tests, strict types/lint, frontend build and Worker production dry run). PR #1's initial Monorepo checks run 49029119610 passed installation, full verify, formatting and standard browser suite. The normal local browser rerun was blocked by the owner's active Vite server on port 3000; isolated production-server attempts cannot substitute for the development form/Turnstile fixture setup and were stopped. The existing development server was left untouched; standard browser coverage is verified by GitHub CI. Final PR-head checks must pass again after this documentation commit before merging. No new features, visitor-analytics debugging, deployment, DNS changes or paid services were introduced.
+
 Date: 2026-12-12. Local Sprint 3 implementation; no push, remote migration, deployment, paid activation or DNS change performed. Existing local secret files were retained.
 
 ## Delivery status
