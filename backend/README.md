@@ -1,3 +1,7 @@
-# Backend
+﻿# Backend
 
-Sprint 2 will add the Hono application for Cloudflare Workers. See the API contract and architecture in ../docs. No endpoints are deployed in Sprint 1.
+Hono/strict TypeScript Worker. Routes parse bounded Zod inputs; middleware verifies Supabase users and trusted profile roles; services implement public submission/Turnstile; repositories isolate HTTP data access. Admin and owned reads retain user-token RLS. Secret clients are limited to transactional submissions, events and scheduled retention. No request/body/token logging is enabled.
+
+See the root README for complete project, SMTP, admin, secret and localhost setup. Run from the root: npm.cmd run dev:backend. Local Wrangler secrets belong in ignored backend/.dev.vars (copy its example). npm.cmd run build -w backend is a dry run only. Missing production abuse controls fail closed. Analytics report routes are deliberately 501 until Sprint 3.
+
+Tests: npm.cmd run test -w backend; optional managed test project checks: npm.cmd run test:integration. Embedded SQL tests prove local PostgreSQL behavior, not live Supabase behavior.

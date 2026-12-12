@@ -9,17 +9,20 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { createQueryClient } from "../lib/query";
 import { AppRoutes } from "./routes";
+import { AuthProvider } from "../features/auth/provider";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
-      <MotionConfig reducedMotion="user">
-        <LazyMotion features={domAnimation} strict>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </LazyMotion>
-      </MotionConfig>
+      <AuthProvider>
+        <MotionConfig reducedMotion="user">
+          <LazyMotion features={domAnimation} strict>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </LazyMotion>
+        </MotionConfig>
+      </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -8,7 +8,6 @@ import {
   TextLink,
 } from "../../components/common/common";
 import { Seo } from "../../components/common/seo";
-import { config } from "../../config/site";
 import { keys } from "../../lib/query";
 import { services } from "../../services";
 import type { Role } from "../../types/domain";
@@ -53,8 +52,8 @@ export function AccessNotice({ admin = false }: { admin?: boolean }) {
         eyebrow="Preview access"
         title={admin ? "Admin workspace" : "Customer accounts"}
       >
-        This feature is available in development or an explicit Sprint 1
-        preview.
+        Account services are not configured yet. Please contact the business
+        directly.
       </PageIntro>
       <div className="container section">
         <TextLink to="/">Return to homepage</TextLink>
@@ -65,7 +64,7 @@ export function AccessNotice({ admin = false }: { admin?: boolean }) {
 
 export function RequireRole({ role }: { role: Role }) {
   const session = useSession();
-  const action = gateAccess(config.preview, session.data?.profile.role, role);
+  const action = gateAccess(true, session.data?.profile.role, role);
   const withLandmark = (content: ReactNode) =>
     role === "admin" ? (
       <main id="main-content" tabIndex={-1}>

@@ -8,18 +8,37 @@ import { services } from "../../services";
 import type { DateRange } from "../../types/domain";
 import { useAdminDataMode } from "./layout";
 
+import { config } from "../../config/site";
+
 const ranges: DateRange[] = [7, 30, 90];
 export default function AdminOverview() {
   const [range, setRange] = useState<DateRange>(30);
   const sample = useAdminDataMode();
   const analytics = useQuery({
+    enabled: config.preview,
     queryKey: keys.analytics(range, sample),
     queryFn: () => services.analytics.summary(range, sample),
   });
   const activity = useQuery({
+    enabled: config.preview,
     queryKey: keys.activity(range, sample),
     queryFn: () => services.activity.recent(range, sample),
   });
+  if (!config.preview)
+    return (
+      <>
+        <div className="admin-title">
+          <h1>Overview</h1>
+        </div>
+        <div className="dashboard-panel">
+          <h2>Analytics not yet available</h2>
+          <p>
+            Analytics aggregation and activity reporting are planned for Sprint
+            3. Use Users, Enquiries and Products to manage current records.
+          </p>
+        </div>
+      </>
+    );
   return (
     <>
       <div className="admin-title">

@@ -12,6 +12,8 @@ import { Link, NavLink, Outlet } from "react-router";
 import { business, navigation } from "../../config/site";
 import { Button } from "../ui/button";
 
+import { AnalyticsPreferences } from "../../features/analytics/preferences";
+
 function Wordmark() {
   return (
     <Link to="/" className="wordmark">
@@ -132,6 +134,7 @@ function Footer() {
             </a>
           </div>
         </div>
+        <AnalyticsPreferences />
         <div className="footer-bottom">
           <small>
             © {new Date().getFullYear()} {business.name}

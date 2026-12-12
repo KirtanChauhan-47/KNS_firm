@@ -142,11 +142,12 @@ export function Legal({ type }: { type: "privacy" | "terms" }) {
         <div className="container prose">
           {isPrivacy ? (
             <>
-              <h2>Information in this preview</h2>
+              <h2>Information you share</h2>
               <p>
-                Forms simulate submissions in this browser. They do not email
-                the company or send form details to a backend. Preview account
-                history may keep records in memory until sign-out or reload.
+                Configured enquiry forms store your contact and business
+                requirements so the company can respond. Account credentials are
+                managed by Supabase Auth. Explicit preview mode uses only local
+                simulated records.
               </p>
               <h2>Contact channels</h2>
               <p>
@@ -157,9 +158,12 @@ export function Legal({ type }: { type: "privacy" | "terms" }) {
               </p>
               <h2>Before launch</h2>
               <p>
-                The company will review the purposes for collecting data,
-                retention, access requests and analytics consent before
-                connecting production services.
+                Optional activity measurement is off by default and can be
+                enabled or disabled in the footer when available. It uses a
+                random browser-tab session identifier, excludes form contents,
+                and initially retains raw events for 90 days. The company must
+                confirm contact-data retention, access-request procedures and
+                this draft before launch.
               </p>
             </>
           ) : (
@@ -170,10 +174,11 @@ export function Legal({ type }: { type: "privacy" | "terms" }) {
                 packaging, terms and delivery are confirmed directly with the
                 company.
               </p>
-              <h2>Use of this preview</h2>
+              <h2>Enquiry references</h2>
               <p>
-                Preview forms and accounts are demonstrations. A preview
-                reference does not create an order or supply agreement.
+                An enquiry reference acknowledges receipt. It does not create an
+                order or supply agreement. Explicit preview forms are labelled
+                and simulate submission only.
               </p>
               <h2>Business contact</h2>
               <p>

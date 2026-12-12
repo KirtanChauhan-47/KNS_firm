@@ -1,6 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { config } from "../../config/site";
+import { track } from "../analytics/tracking";
+import { Turnstile } from "./turnstile";
 import { useFieldArray, useForm } from "react-hook-form";
 import { Link } from "react-router";
 import type { z } from "zod";
@@ -18,6 +22,7 @@ import {
 } from "./schemas";
 
 export function SimulationNotice() {
+  if (!config.preview) return null;
   return (
     <p className="notice">
       <strong>Preview form.</strong> Submissions are simulated and are not sent
@@ -37,9 +42,12 @@ function Confirmation({
     <div className="notice success" role="status">
       <CheckCircle2 aria-hidden="true" size={24} />
       <div>
-        <h3>Simulation complete</h3>
+        <h3>{config.preview ? "Simulation complete" : "Enquiry received"}</h3>
         <p>
-          Reference <strong>{receipt.id}</strong>. Your message was not sent.
+          Reference <strong>{receipt.id}</strong>.{" "}
+          {config.preview
+            ? "Your message was not sent."
+            : "Keep this reference for follow-up. Submission does not confirm availability or a quotation."}
         </p>
         <Button variant="outline" onClick={reset}>
           Start another enquiry
@@ -69,6 +77,9 @@ export function WholesaleForm({
   selected: string;
 }) {
   const client = useQueryClient();
+  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const [token, setToken] = useState("");
+  const [revision, setRevision] = useState(0);
   const form = useForm<z.infer<typeof wholesaleSchema>>({
     resolver: zodResolver(wholesaleSchema),
     defaultValues: {
@@ -90,7 +101,16 @@ export function WholesaleForm({
     control: form.control,
   });
   const mutation = useMutation({
-    mutationFn: services.enquiries.submit,
+    mutationFn: (input: z.infer<typeof wholesaleSchema>) =>
+      services.enquiries.submit({
+        ...input,
+        requestKey,
+        turnstileToken: token,
+      }),
+    onSettled: () => {
+      setToken("");
+      setRevision((v) => v + 1);
+    },
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["history"] });
       void client.invalidateQueries({ queryKey: ["admin", "enquiries"] });
@@ -106,6 +126,7 @@ export function WholesaleForm({
         receipt={mutation.data}
         reset={() => {
           form.reset();
+          setRequestKey(crypto.randomUUID());
           mutation.reset();
         }}
       />
@@ -114,6 +135,7 @@ export function WholesaleForm({
     <form
       className="form-stack"
       noValidate
+      onFocus={() => track("enquiry_started", { surface: "wholesale" })}
       onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
     >
       <div className="form-grid">
@@ -172,7 +194,7 @@ export function WholesaleForm({
                 <select required {...register(`requirements.${i}.product`)}>
                   <option value="">Choose a product</option>
                   {products.map((item) => (
-                    <option key={item.slug} value={item.name}>
+                    <option key={item.slug} value={item.id ?? item.name}>
                       {item.name}
                       {item.availability === "Planned" ? " (planned)" : ""}
                     </option>
@@ -187,8 +209,8 @@ export function WholesaleForm({
                 <input
                   required
                   type="number"
-                  min="0.01"
-                  step="any"
+                  min="0.001"
+                  step="0.001"
                   {...register(`requirements.${i}.quantity`, {
                     valueAsNumber: true,
                   })}
@@ -242,15 +264,23 @@ export function WholesaleForm({
       <CheckField label={privacyLabel} error={errors.privacy?.message}>
         <input type="checkbox" required {...register("privacy")} />
       </CheckField>
+      <Turnstile onToken={setToken} revision={revision} />
       {mutation.isError && <ErrorState error={mutation.error} />}
       <Button
         type="submit"
         className="self-start"
-        disabled={mutation.isPending}
+        disabled={
+          mutation.isPending ||
+          (!config.preview &&
+            (Boolean(config.turnstileSiteKey) || import.meta.env.PROD) &&
+            !token)
+        }
       >
         {mutation.isPending
-          ? "Simulating submission…"
-          : "Submit preview enquiry"}{" "}
+          ? "Submitting…"
+          : config.preview
+            ? "Submit preview enquiry"
+            : "Submit enquiry"}{" "}
         <ArrowRight size={17} aria-hidden="true" />
       </Button>
     </form>
@@ -258,6 +288,9 @@ export function WholesaleForm({
 }
 
 export function ContactForm() {
+  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const [token, setToken] = useState("");
+  const [revision, setRevision] = useState(0);
   const form = useForm<z.infer<typeof contactSchema>>({
     resolver: zodResolver(contactSchema),
     defaultValues: {
@@ -272,13 +305,25 @@ export function ContactForm() {
     register,
     formState: { errors },
   } = form;
-  const mutation = useMutation({ mutationFn: services.enquiries.contact });
+  const mutation = useMutation({
+    mutationFn: (input: z.infer<typeof contactSchema>) =>
+      services.enquiries.contact({
+        ...input,
+        requestKey,
+        turnstileToken: token,
+      }),
+    onSettled: () => {
+      setToken("");
+      setRevision((v) => v + 1);
+    },
+  });
   if (mutation.data)
     return (
       <Confirmation
         receipt={mutation.data}
         reset={() => {
           form.reset();
+          setRequestKey(crypto.randomUUID());
           mutation.reset();
         }}
       />
@@ -287,6 +332,7 @@ export function ContactForm() {
     <form
       className="form-stack"
       noValidate
+      onFocus={() => track("enquiry_started", { surface: "contact" })}
       onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
     >
       <Field label="Name" error={errors.name?.message}>
@@ -309,15 +355,23 @@ export function ContactForm() {
       <CheckField label={privacyLabel} error={errors.privacy?.message}>
         <input required type="checkbox" {...register("privacy")} />
       </CheckField>
+      <Turnstile onToken={setToken} revision={revision} />
       {mutation.isError && <ErrorState error={mutation.error} />}
       <Button
         className="self-start"
         type="submit"
-        disabled={mutation.isPending}
+        disabled={
+          mutation.isPending ||
+          (!config.preview &&
+            (Boolean(config.turnstileSiteKey) || import.meta.env.PROD) &&
+            !token)
+        }
       >
         {mutation.isPending
-          ? "Simulating submission…"
-          : "Submit preview message"}{" "}
+          ? "Submitting…"
+          : config.preview
+            ? "Submit preview message"
+            : "Send message"}{" "}
         <ArrowRight size={17} aria-hidden="true" />
       </Button>
     </form>

@@ -26,3 +26,5 @@ The site serves Krishna Narmada Agro Solutions Pvt. Ltd. in Chhota Udepur, Gujar
 | UI-001  | 1      | Editorial agrifood identity and a separate operational admin layout.                                                                       |
 
 Sprint 2 prepares real contact handling, registration/verification emails, role enforcement, rate limits, migrations and retention. Sprint 3 defines event consent and retention, builds rollups, reviews metadata and deployment. Retail commerce remains a future discovery item. Payment, cart, inventory, fulfillment, chatbots and WhatsApp Business API are out of scope.
+
+Sprint 2 refines FR-006 to include the Hono `/api` backend, managed Supabase Auth, persistent published catalogue and guest/owned enquiries, admin management, transactional submission, versioned schema and RLS. The supplied Sprint 2 request moves privacy-restricted event ingestion into this sprint (S2-07); FR-007 still reserves aggregation, reporting, public prerender and launch readiness for Sprint 3. The exact implementation/acceptance boundaries are in docs/specs/sprint-02/spec.md.

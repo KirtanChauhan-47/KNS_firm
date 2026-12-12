@@ -17,7 +17,9 @@ import {
   registerSchema,
   resetSchema,
 } from "../../features/auth/schemas";
-import { AccessNotice } from "../../features/auth/session";
+import { exchangeAuthCode } from "../../features/auth/callback";
+import { requireSupabase } from "../../services/supabase";
+import { ServiceError } from "../../lib/query";
 import { keys } from "../../lib/query";
 import { services } from "../../services";
 
@@ -73,13 +75,15 @@ function Frame({
       <Seo
         title={title}
         path={path}
-        description="Krishna Narmada Agro account preview."
+        description="Krishna Narmada Agro customer account."
         noIndex
       />
       <section className="section auth-section">
         <div className="container">
           <div className="form-panel auth-panel">
-            <Eyebrow>Account preview</Eyebrow>
+            <Eyebrow>
+              {config.preview ? "Account preview" : "Your account"}
+            </Eyebrow>
             <h1>{title}</h1>
             {children}
           </div>
@@ -115,7 +119,7 @@ export function Login() {
       });
     },
   });
-  if (!config.preview) return <AccessNotice admin={admin} />;
+
   if (session.data)
     return (
       <Navigate
@@ -125,29 +129,37 @@ export function Login() {
     );
   return (
     <Frame title={admin ? "Admin sign in" : "Sign in"} path="/login">
-      <p>Use a sample account. The session ends when you reload or sign out.</p>
-      <div className="button-row sample-login">
-        <Button
-          variant="outline"
-          disabled={mutation.isPending}
-          onClick={() => {
-            form.reset(demoCredentials.customer);
-            mutation.reset();
-          }}
-        >
-          Fill buyer demo
-        </Button>
-        <Button
-          variant="outline"
-          disabled={mutation.isPending}
-          onClick={() => {
-            form.reset(demoCredentials.admin);
-            mutation.reset();
-          }}
-        >
-          Fill admin demo
-        </Button>
-      </div>
+      {config.preview ? (
+        <p>
+          Use a sample account. The session ends when you reload or sign out.
+        </p>
+      ) : (
+        <p>Sign in with your verified email and password.</p>
+      )}
+      {config.preview && (
+        <div className="button-row sample-login">
+          <Button
+            variant="outline"
+            disabled={mutation.isPending}
+            onClick={() => {
+              form.reset(demoCredentials.customer);
+              mutation.reset();
+            }}
+          >
+            Fill buyer demo
+          </Button>
+          <Button
+            variant="outline"
+            disabled={mutation.isPending}
+            onClick={() => {
+              form.reset(demoCredentials.admin);
+              mutation.reset();
+            }}
+          >
+            Fill admin demo
+          </Button>
+        </div>
+      )}
       <form
         className="form-stack"
         noValidate
@@ -188,16 +200,21 @@ export function Register() {
     formState: { errors },
   } = form;
   const mutation = useMutation({ mutationFn: services.auth.register });
-  if (!config.preview) return <AccessNotice />;
+
   return (
     <Frame title="Create an account" path="/register">
       {mutation.isSuccess ? (
         <div className="notice success" role="status">
           <div>
-            <h3>Verification step simulated</h3>
+            <h3>
+              {config.preview
+                ? "Verification step simulated"
+                : "Check your email"}
+            </h3>
             <p>
-              No email was sent. Sign in with the sample buyer to explore the
-              account.
+              {config.preview
+                ? "No email was sent. Sign in with the sample buyer to explore the account."
+                : "If registration was accepted, use the verification email in this browser, then sign in. If you already have an account, sign in or reset your password."}
             </p>
             <Link to="/login">Back to sign in</Link>
           </div>
@@ -209,8 +226,9 @@ export function Register() {
           onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
         >
           <p>
-            Preview registration accepts sample details and simulates email
-            verification.
+            {config.preview
+              ? "Preview registration simulates email verification."
+              : "Create an account to keep track of enquiries submitted while signed in. Verify your email before signing in."}
           </p>
           <Field label="Full name" error={errors.name?.message}>
             <input required autoComplete="name" {...register("name")} />
@@ -252,15 +270,23 @@ export function ForgotPassword() {
     defaultValues: { email: "" },
   });
   const mutation = useMutation({ mutationFn: services.auth.requestReset });
-  if (!config.preview) return <AccessNotice />;
+
   return (
     <Frame title="Forgot your password?" path="/forgot-password">
       {mutation.isSuccess ? (
         <div className="notice success" role="status">
           <div>
-            <h3>Reset request simulated</h3>
-            <p>No email was sent. Continue to test the reset screen.</p>
-            <Link to="/reset-password">Open preview reset</Link>
+            <h3>
+              {config.preview ? "Reset request simulated" : "Check your email"}
+            </h3>
+            <p>
+              {config.preview
+                ? "No email was sent. Continue to test the reset screen."
+                : "If this email belongs to an account, a recovery link will arrive shortly. Open it in this browser."}
+            </p>
+            {config.preview && (
+              <Link to="/reset-password">Open preview reset</Link>
+            )}
           </div>
         </div>
       ) : (
@@ -281,7 +307,9 @@ export function ForgotPassword() {
           </Field>
           {mutation.isError && <ErrorState error={mutation.error} />}
           <Button type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? "Requesting reset…" : "Request preview reset"}
+            {mutation.isPending
+              ? "Requesting reset…"
+              : "Request password reset"}
           </Button>
         </form>
       )}
@@ -297,19 +325,43 @@ export function ResetPassword() {
     resolver: zodResolver(resetSchema),
     defaultValues: { password: "", confirmation: "" },
   });
+  const recovery = useQuery({
+    queryKey: ["auth-recovery"],
+    enabled: !config.preview,
+    retry: false,
+    queryFn: async () => {
+      await exchangeAuthCode();
+      const { data } = await requireSupabase().auth.getUser();
+      if (!data.user)
+        throw new ServiceError(
+          "INVALID_SESSION",
+          "Open a valid recovery email link in this browser first.",
+        );
+      return true;
+    },
+  });
   const mutation = useMutation({ mutationFn: services.auth.resetPassword });
   const {
     formState: { errors },
     register,
   } = form;
-  if (!config.preview) return <AccessNotice />;
+
   return (
     <Frame title="Set a new password" path="/reset-password">
+      {!config.preview && recovery.isError && (
+        <ErrorState error={recovery.error} />
+      )}
       {mutation.isSuccess ? (
         <div className="notice success" role="status">
           <div>
-            <h3>Password reset simulated</h3>
-            <p>No account password was changed.</p>
+            <h3>
+              {config.preview ? "Password reset simulated" : "Password updated"}
+            </h3>
+            <p>
+              {config.preview
+                ? "No account password was changed."
+                : "Sign in again with your new password."}
+            </p>
             <Link to="/login">Back to sign in</Link>
           </div>
         </div>
@@ -323,7 +375,7 @@ export function ResetPassword() {
         >
           <p>
             Start with a{" "}
-            <Link to="/forgot-password">preview reset request</Link>.
+            <Link to="/forgot-password">password reset request</Link>.
           </p>
           <PasswordField
             label="New password"
@@ -338,8 +390,11 @@ export function ResetPassword() {
             autocomplete="new-password"
           />
           {mutation.isError && <ErrorState error={mutation.error} />}
-          <Button type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? "Resetting…" : "Simulate password reset"}
+          <Button
+            type="submit"
+            disabled={mutation.isPending || (!config.preview && !recovery.data)}
+          >
+            {mutation.isPending ? "Resetting…" : "Update password"}
           </Button>
         </form>
       )}

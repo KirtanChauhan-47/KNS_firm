@@ -10,6 +10,7 @@ export type Role = "customer" | "admin";
 export type DateRange = 7 | 30 | 90;
 
 export interface Product {
+  id?: string;
   slug: string;
   name: string;
   category: Category;
@@ -31,7 +32,7 @@ export interface Profile {
   company: string;
   email: string;
   role: Role;
-  status: "Active" | "Pending";
+  status: "Active" | "Pending" | "Registered";
   createdAt: string;
 }
 export interface Session {
@@ -45,6 +46,8 @@ export interface Requirement {
   frequency: string;
 }
 export interface WholesaleInput {
+  requestKey?: string;
+  turnstileToken?: string;
   name: string;
   company: string;
   businessType: string;
@@ -57,6 +60,8 @@ export interface WholesaleInput {
   privacy: boolean;
 }
 export interface ContactInput {
+  requestKey?: string;
+  turnstileToken?: string;
   name: string;
   email: string;
   phone: string;
@@ -68,6 +73,7 @@ export interface Receipt {
   createdAt: string;
 }
 export interface Enquiry extends Receipt, Omit<WholesaleInput, "privacy"> {
+  reference?: string;
   ownerId?: string;
   status: EnquiryStatus;
 }

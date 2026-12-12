@@ -10,18 +10,26 @@ import { Seo } from "../../components/common/seo";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/fields";
 import { categories } from "../../config/site";
-import { filterProducts } from "../../features/products/filter";
-import { ProductCard, useProducts } from "../../features/products/products";
+import { useQuery } from "@tanstack/react-query";
+import { services } from "../../services";
+import { Pagination } from "../../components/ui/pagination";
+import { ProductCard } from "../../features/products/products";
 
 export default function Catalogue() {
-  const products = useProducts();
   const [params, setParams] = useSearchParams();
   const term = params.get("q") ?? "";
   const category =
     categories.find((value) => value === params.get("category")) ?? "";
-  const items = filterProducts(products.data ?? [], term, category);
+  const page = Math.max(1, Math.min(10000, Number(params.get("page")) || 1));
+  const products = useQuery({
+    queryKey: ["products", "catalogue", term, category, page],
+    queryFn: () =>
+      services.pages.products({ search: term, category, page, pageSize: 12 }),
+  });
+  const items = products.data?.items ?? [];
   function update(filter: string, value: string) {
     const next = new URLSearchParams(params);
+    if (filter !== "page") next.delete("page");
     if (value) next.set(filter, value);
     else next.delete(filter);
     setParams(next, { replace: true, preventScrollReset: true });
@@ -79,7 +87,8 @@ export default function Catalogue() {
             <>
               <p className="results-count" aria-live="polite">
                 <Search size={15} aria-hidden="true" />
-                {items.length} {items.length === 1 ? "product" : "products"}
+                {products.data?.total ?? 0}{" "}
+                {products.data?.total === 1 ? "product" : "products"}
               </p>
               {items.length ? (
                 <>
@@ -88,6 +97,12 @@ export default function Catalogue() {
                       <ProductCard key={item.slug} item={item} />
                     ))}
                   </div>
+                  <Pagination
+                    page={page}
+                    pageSize={12}
+                    total={products.data?.total ?? 0}
+                    onPage={(value) => update("page", String(value))}
+                  />
                   <p className="image-note">
                     Catalogue imagery is illustrative.
                   </p>

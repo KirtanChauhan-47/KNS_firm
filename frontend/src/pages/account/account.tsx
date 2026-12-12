@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Pagination } from "../../components/ui/pagination";
 import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { NavLink, Link, Outlet, useNavigate } from "react-router";
@@ -20,7 +22,7 @@ export function AccountLayout() {
   const navigate = useNavigate();
   return (
     <>
-      <PageIntro eyebrow="Customer preview" title="Your account." />
+      <PageIntro eyebrow="Customer account" title="Your account." />
       <section className="section">
         <div className="container account-grid">
           <nav className="account-nav" aria-label="Account">
@@ -58,7 +60,7 @@ export function AccountOverview() {
       <Seo
         title="Your account"
         path="/account"
-        description="Preview customer account information."
+        description="Your customer account information."
         noIndex
       />
       <div className="form-panel">
@@ -90,10 +92,11 @@ export function AccountOverview() {
 }
 
 export function AccountEnquiries() {
+  const [page, setPage] = useState(1);
   const id = useSession().data?.profile.id ?? "";
   const enquiries = useQuery({
-    queryKey: keys.history(id),
-    queryFn: services.enquiries.history,
+    queryKey: [...keys.history(id), page],
+    queryFn: () => services.pages.enquiries({ page, pageSize: 20 }),
     enabled: Boolean(id),
   });
   return (
@@ -101,14 +104,14 @@ export function AccountEnquiries() {
       <Seo
         title="Your enquiries"
         path="/account/enquiries"
-        description="Preview wholesale enquiry history."
+        description="Your wholesale enquiry history."
         noIndex
       />
       <div className="form-panel">
         <h2>Your enquiries</h2>
         <p>
-          Preview enquiries made while signed in appear here until sign-out or
-          reload.
+          Enquiries submitted while signed in appear here. Guest enquiries are
+          not linked by email.
         </p>
         {enquiries.isPending ? (
           <Loading />
@@ -117,11 +120,11 @@ export function AccountEnquiries() {
             error={enquiries.error}
             retry={() => void enquiries.refetch()}
           />
-        ) : enquiries.data.length ? (
+        ) : enquiries.data.items.length ? (
           <ul className="history-list">
-            {enquiries.data.map((entry) => (
-              <li key={entry.id}>
-                <strong>{entry.id}</strong>
+            {enquiries.data.items.map((entry) => (
+              <li key={entry.reference ?? entry.id}>
+                <strong>{entry.reference ?? entry.id}</strong>
                 <span>
                   {entry.requirements
                     .map(
@@ -140,6 +143,14 @@ export function AccountEnquiries() {
           <Empty title="No enquiries yet">
             Start a wholesale enquiry to try your account history.
           </Empty>
+        )}
+        {enquiries.data && (
+          <Pagination
+            page={page}
+            pageSize={20}
+            total={enquiries.data.total}
+            onPage={setPage}
+          />
         )}
         <QuoteButton />
       </div>

@@ -23,7 +23,7 @@ export const keys = {
 
 export class ServiceError extends Error {
   constructor(
-    readonly code: "DISABLED" | "FORBIDDEN" | "INVALID" | "NOT_FOUND",
+    readonly code: string,
     message: string,
   ) {
     super(message);

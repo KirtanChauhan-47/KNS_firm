@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { track } from "../../features/analytics/tracking";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import {
@@ -24,6 +26,10 @@ export default function ProductDetail() {
     queryFn: () => services.products.get(slug),
   });
   const products = useProducts();
+  useEffect(() => {
+    if (product.data?.id)
+      track("product_view", { productId: product.data.id, surface: "product" });
+  }, [product.data?.id]);
   if (product.isPending)
     return (
       <div className="container section">

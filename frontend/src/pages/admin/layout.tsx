@@ -23,6 +23,8 @@ import { Seo } from "../../components/common/seo";
 import { Button } from "../../components/ui/button";
 import { useLogout, useSession } from "../../features/auth/session";
 
+import { config } from "../../config/site";
+
 const links = [
   { to: "/admin", title: "Overview", Icon: LayoutDashboard },
   { to: "/admin/users", title: "Users", Icon: Users },
@@ -56,7 +58,7 @@ export default function AdminLayout() {
       <Seo
         title={"Admin " + title}
         path={current}
-        description="Krishna Narmada Agro internal preview workspace."
+        description="Krishna Narmada Agro internal workspace."
         noIndex
       />
       <a className="skip-link" href="#main-content">
@@ -141,23 +143,25 @@ export default function AdminLayout() {
         </header>
         <main id="main-content" className="admin-main" tabIndex={-1}>
           {logout.isError && <ErrorState error={logout.error} />}
-          <div className="mode-bar">
-            <p>
-              <strong>Preview workspace.</strong>{" "}
-              {sample
-                ? "Showing sample fixtures and session changes."
-                : "Sample fixtures are hidden. No live feed is connected."}
-            </p>
-            <label>
-              <input
-                type="checkbox"
-                checked={sample}
-                onChange={(event) => setSample(event.target.checked)}
-              />{" "}
-              Show sample data
-            </label>
-          </div>
-          <Outlet context={{ sample }} />
+          {config.preview && (
+            <div className="mode-bar">
+              <p>
+                <strong>Preview workspace.</strong>{" "}
+                {sample
+                  ? "Showing sample fixtures and session changes."
+                  : "Sample fixtures are hidden. No live feed is connected."}
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={sample}
+                  onChange={(event) => setSample(event.target.checked)}
+                />{" "}
+                Show sample data
+              </label>
+            </div>
+          )}
+          <Outlet context={{ sample: config.preview && sample }} />
         </main>
       </div>
     </div>

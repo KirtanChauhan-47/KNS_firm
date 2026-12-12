@@ -21,6 +21,7 @@ export function ProductImage({
       alt={item.imageAlt}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
+      referrerPolicy="no-referrer"
       width="768"
       height="512"
     />
