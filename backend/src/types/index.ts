@@ -1,4 +1,6 @@
 import type {
+  AnalyticsQuery,
+  ActivityQuery,
   EnquiryInput,
   EnquiryQuery,
   EventInput,
@@ -7,6 +9,7 @@ import type {
   ProductPatch,
   ProductQuery,
 } from "../schemas/index";
+import type { AnalyticsReport, ActivityEntry } from "../../../shared/analytics";
 export interface Bindings {
   SUPABASE_URL?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
@@ -72,6 +75,8 @@ export interface Receipt {
   created_at: string;
 }
 export interface Repository {
+  analytics(query: AnalyticsQuery): Promise<AnalyticsReport>;
+  activity(query: ActivityQuery): Promise<Page<ActivityEntry>>;
   profile(id: string): Promise<Profile | null>;
   products(query: ProductQuery, admin: boolean): Promise<Page<Product>>;
   product(slug: string): Promise<Product | null>;

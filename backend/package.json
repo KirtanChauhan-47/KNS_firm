@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --ip 127.0.0.1 --port 8787",
-    "build": "wrangler deploy --dry-run --outdir dist",
+    "build": "wrangler deploy --dry-run --env production --outdir dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/api.test.ts tests/schemas.test.ts tests/database.local.test.ts",
     "test:integration": "node --env-file-if-exists=.env.integration.local ../node_modules/vitest/vitest.mjs run tests/database.integration.test.ts"

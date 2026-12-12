@@ -126,14 +126,18 @@ export default function AdminLayout() {
             </nav>
           </div>
           <div className="admin-controls">
-            <span className="admin-profile">{profile?.name}</span>
+            <Link to="/profile" className="admin-profile">
+              {profile?.name} · Account details
+            </Link>
             <Button
               variant="outline"
               disabled={logout.isPending}
               onClick={() =>
                 logout.mutate(undefined, {
                   onSuccess: () =>
-                    navigate("/login?workspace=admin", { replace: true }),
+                    navigate("/login?workspace=admin&notice=signed-out", {
+                      replace: true,
+                    }),
                 })
               }
             >

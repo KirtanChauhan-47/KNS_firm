@@ -343,6 +343,78 @@ h3 {
   height: 2px;
   background: var(--forest);
 }
+.account-control {
+  position: relative;
+  min-width: 0;
+}
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  max-width: 170px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--forest);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.account-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-popover {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 80;
+  width: min(280px, calc(100vw - 2 * var(--gutter)));
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgb(20 40 24 / 0.16);
+  background: var(--paper);
+}
+.account-popover a,
+.account-popover button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 0.65rem;
+  min-height: 44px;
+  color: var(--forest);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.account-popover a:hover,
+.account-popover button:hover {
+  background: var(--cream);
+}
+.account-popover p {
+  padding: 0.4rem 0.65rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.account-popover small {
+  display: block;
+}
+.mobile-actions .account-popover {
+  right: auto;
+  left: 0;
+}
+.dashboard-loading {
+  min-height: 320px;
+  padding: 2rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
 .nav-actions {
   display: flex;
   align-items: center;
@@ -1274,7 +1346,8 @@ dialog h3 {
   flex: none;
 }
 .metrics dd {
-  font-size: 1.6rem;
+  font-size: clamp(1rem, 3vw, 1.6rem);
+  overflow-wrap: anywhere;
   font-weight: 780;
 }
 .charts-grid {
@@ -1331,6 +1404,8 @@ dialog h3 {
 }
 .chart-table {
   margin-top: 0.45rem;
+  max-width: 100%;
+  overflow-x: auto;
 }
 .chart-table summary {
   cursor: pointer;
@@ -1350,6 +1425,15 @@ dialog h3 {
 .activity-list time {
   color: var(--muted);
   flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.activity-list li {
+  flex-wrap: wrap;
+}
+.dashboard-breakdown li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .admin-filter {
   margin-bottom: 0.8rem;

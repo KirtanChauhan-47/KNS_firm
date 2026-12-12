@@ -49,6 +49,14 @@ export function trackingContext(path = window.location.pathname) {
 }
 function source() {
   try {
+    const medium = new URLSearchParams(window.location.search)
+      .get("utm_medium")
+      ?.toLowerCase();
+    if (
+      medium &&
+      ["email", "cpc", "ppc", "display", "affiliate"].includes(medium)
+    )
+      return "campaign";
     if (!document.referrer) return "direct";
     const host = new URL(document.referrer).hostname;
     if (host === window.location.hostname) return "direct";

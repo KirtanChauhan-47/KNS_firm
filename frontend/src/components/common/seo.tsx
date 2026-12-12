@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { config } from "../../config/site";
+import { config, business } from "../../config/site";
 
 function updateMeta(
   attribute: "name" | "property",
@@ -45,6 +45,20 @@ export function Seo({
       image.startsWith("/") ? config.siteUrl + image : image,
     );
     updateMeta("property", "og:url", url);
+    const structured =
+      document.head.querySelector<HTMLScriptElement>("#business-schema") ??
+      document.createElement("script");
+    structured.id = "business-schema";
+    structured.type = "application/ld+json";
+    structured.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: business.name,
+      url: config.siteUrl,
+      email: business.email,
+      telephone: business.contacts[0].tel,
+    }).replace(/</g, "\\u003c");
+    if (!structured.isConnected) document.head.append(structured);
     const canonical =
       document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]') ??
       document.createElement("link");

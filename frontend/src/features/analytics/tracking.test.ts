@@ -17,8 +17,22 @@ beforeEach(() => {
   mocks.api.mockReset().mockResolvedValue({ accepted: true });
   mocks.config.tracking = true;
   mocks.config.preview = false;
+  window.history.replaceState(null, "", "/");
 });
 describe("optional first-party tracking", () => {
+  it("classifies only allowlisted campaign medium and drops all URL metadata", () => {
+    setTrackingPreference(true);
+    window.history.replaceState(
+      null,
+      "",
+      "/products?utm_medium=email&utm_campaign=private@example.test",
+    );
+    track("page_view");
+    const body = JSON.parse(mocks.api.mock.calls[0][1].body);
+    expect(body.referrer_source).toBe("campaign");
+    expect(body.page_path).toBe("/products");
+    expect(JSON.stringify(body)).not.toMatch(/private|utm_|example.test/);
+  });
   it("defaults off, uses a tab UUID after opt-in and stops on opt-out", () => {
     expect(trackingContext("/products")).toBeUndefined();
     setTrackingPreference(true);

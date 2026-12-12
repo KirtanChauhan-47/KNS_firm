@@ -22,6 +22,7 @@ import { requireSupabase } from "../../services/supabase";
 import { ServiceError } from "../../lib/query";
 import { keys } from "../../lib/query";
 import { services } from "../../services";
+import { useAuthLifecycle } from "../../features/auth/provider";
 
 export function PasswordField({
   label = "Password",
@@ -94,6 +95,7 @@ function Frame({
 }
 
 export function Login() {
+  const { signedOut, expired } = useAuthLifecycle();
   const [params] = useSearchParams();
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -135,6 +137,16 @@ export function Login() {
         </p>
       ) : (
         <p>Sign in with your verified email and password.</p>
+      )}
+      {(signedOut || params.get("notice") === "signed-out") && (
+        <p className="notice success" role="status">
+          You have signed out successfully.
+        </p>
+      )}
+      {(expired || params.get("notice") === "expired") && (
+        <p className="notice" role="status">
+          Your session expired. Sign in again to continue.
+        </p>
       )}
       {config.preview && (
         <div className="button-row sample-login">

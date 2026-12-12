@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
+import type { AnalyticsReport, ActivityEntry } from "../../shared/analytics";
 const customer = "11111111-1111-4111-8111-111111111111",
   admin = "22222222-2222-4222-8222-222222222222";
 const created = "2026-12-12T00:00:00Z";
@@ -49,6 +50,12 @@ export function fixtureProducts() {
   }));
 }
 export interface BrowserState {
+  failAnalytics: boolean;
+  failProfile: boolean;
+  failLogout: boolean;
+  expired: boolean;
+  promoted: boolean;
+  activity: ActivityEntry[];
   products: ReturnType<typeof fixtureProducts>;
   enquiries: Record<string, unknown>[];
   submissions: Record<string, unknown>[];
@@ -64,7 +71,13 @@ async function intercept(page: Page, state: BrowserState) {
   await page.route("**/auth/v1/**", async (route) => {
     const req = route.request(),
       url = new URL(req.url());
-    if (url.pathname.endsWith("/logout")) return route.fulfill({ status: 204 });
+    if (url.pathname.endsWith("/logout"))
+      return state.failLogout
+        ? route.fulfill({
+            status: 500,
+            json: { msg: "Sign out temporarily unavailable." },
+          })
+        : route.fulfill({ status: 204 });
     if (url.pathname.endsWith("/recover") || url.pathname.endsWith("/signup"))
       return route.fulfill({
         json: { id: customer, email: "buyer@example.test", identities: [] },
@@ -128,11 +141,37 @@ async function intercept(page: Page, state: BrowserState) {
       pageSize,
     });
     if (path === "/auth/me")
-      return identity
-        ? ok(profile(identity))
-        : error("AUTH_REQUIRED", "Sign in.", 401);
-    if (path.startsWith("/admin") && identity !== admin)
+      return state.failProfile
+        ? error("SERVICE_UNAVAILABLE", "Profile temporarily unavailable.", 503)
+        : identity && !state.expired
+          ? ok({
+              ...profile(identity),
+              role:
+                state.promoted && identity === customer
+                  ? "admin"
+                  : profile(identity).role,
+            })
+          : error("AUTH_REQUIRED", "Sign in.", 401);
+    if (
+      path.startsWith("/admin") &&
+      identity !== admin &&
+      !(state.promoted && identity === customer)
+    )
       return error("FORBIDDEN", "Administrator access required.", 403);
+    if (path === "/admin/analytics")
+      return state.failAnalytics
+        ? error("SERVICE_UNAVAILABLE", "Reports temporarily unavailable.", 503)
+        : ok(
+            fixtureAnalytics(
+              Number((url.searchParams.get("range") ?? "30d").slice(0, -1)),
+            ),
+          );
+    if (path === "/admin/activity") {
+      const type = url.searchParams.get("type");
+      return ok(
+        paginated(state.activity.filter((item) => !type || item.type === type)),
+      );
+    }
     if (path === "/products" || path === "/admin/products") {
       if (state.failProducts)
         return error(
@@ -235,6 +274,12 @@ async function intercept(page: Page, state: BrowserState) {
 export const test = base.extend<{ state: BrowserState }>({
   state: async ({ page }, provide) => {
     const state: BrowserState = {
+      failAnalytics: false,
+      failProfile: false,
+      failLogout: false,
+      expired: false,
+      promoted: false,
+      activity: [],
       products: fixtureProducts(),
       enquiries: [],
       submissions: [],
@@ -245,6 +290,51 @@ export const test = base.extend<{ state: BrowserState }>({
     await provide(state);
   },
 });
+export function fixtureAnalytics(days: number): AnalyticsReport {
+  const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+  const end = Date.parse(today + "T00:00:00+05:30") + 86400000;
+  return {
+    dateRange: {
+      range: (days + "d") as AnalyticsReport["dateRange"]["range"],
+      from: new Date(end - days * 86400000).toISOString(),
+      to: new Date(end).toISOString(),
+    },
+    reportingTimezone: "Asia/Kolkata",
+    generatedAt: new Date().toISOString(),
+    visitors: 0,
+    pageViews: 0,
+    productViews: 0,
+    users: 0,
+    enquiries: 0,
+    conversion: null,
+    traffic: Array.from({ length: days }, (_, i) => ({
+      date: new Date(end - (days - i) * 86400000 + 19800000)
+        .toISOString()
+        .slice(0, 10),
+      visitors: 0,
+      pageViews: 0,
+      productViews: 0,
+    })),
+    products: [],
+    sources: [],
+    funnel: [
+      { name: "Tracked sessions", value: 0, percentage: null },
+      { name: "Product or wholesale interaction", value: 0, percentage: null },
+      { name: "Enquiry started", value: 0, percentage: null },
+      { name: "Enquiry submitted", value: 0, percentage: null },
+    ],
+    enquiryStatus: [],
+    enquiryBusinessTypes: [],
+    enquiryProducts: [],
+    enquiryTrend: [],
+    availability: {
+      trackingEnabled: false,
+      retentionDays: 90,
+      oldestEvent: null,
+      limitations: "Illustrative intercepted browser response only.",
+    },
+  };
+}
 export { expect };
 export async function login(page: Page, admin = false) {
   await page.goto("/login");

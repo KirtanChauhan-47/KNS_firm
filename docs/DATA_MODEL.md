@@ -1,4 +1,4 @@
-﻿# Data model — Sprint 2
+# Data model — Sprint 3
 
 Authoritative SQL: supabase/migrations. UUID IDs, server UTC timestamptz. Supabase auth.users owns passwords/tokens.
 
@@ -15,3 +15,7 @@ RLS on every table, complemented by explicit table/column grants. Anonymous read
 Service-only RPCs: create_enquiry atomically validates publication, inserts enquiry/items and optional conversion; request-key replay must match payload/owner. record_activity validates/deduplicates. purge_activity_events bounds retention to 1–365 days (initial 90). Worker secret restricted to these operations; no public execute grants. No guest ownership through email matching.
 
 Indexes: product slug/public category; enquiry owner/status/date; item parent/product; event date/type/product/user/session. Daily scheduled Worker retention deletes expired raw events. Optional development seed is illustrative products only, separately applied. No automatic migration/seed/deployment; no customer/enquiry/analytics production fixtures.
+
+Sprint 3 migration `202612120002_sprint03.sql` expands coarse sources to campaign/other and adds `admin_analytics(integer,integer)` and `admin_activity(integer,integer,integer,text)`. No new tables/raw-read grants. PostgreSQL computes bounded date-indexed aggregates and missing daily zeros. Existing date/type/product/session indexes cover queries; no redundant index added without measured need.
+
+Report functions are stable SECURITY DEFINER because raw events have no authenticated SELECT grants. Both set empty search_path, validate bounds, check private.is_admin() against auth.uid(), revoke PUBLIC/anon execution and grant authenticated execution only. Anonymous execution fails; customer calls fail before reading data. The Worker forwards the verified user's token. Historical unpublished product names stay behind the admin boundary. No permanent aggregates survive retention. Enquiry status means current status of records created in the selected window.

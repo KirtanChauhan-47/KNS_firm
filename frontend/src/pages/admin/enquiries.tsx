@@ -25,6 +25,7 @@ function EnquiryDetails({
     mutationFn: () => services.enquiries.setStatus(entry.id, status),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["admin", "enquiries"] });
+      void client.invalidateQueries({ queryKey: ["admin", "analytics"] });
     },
   });
   return (

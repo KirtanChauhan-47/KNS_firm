@@ -114,6 +114,8 @@ export function WholesaleForm({
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["history"] });
       void client.invalidateQueries({ queryKey: ["admin", "enquiries"] });
+      void client.invalidateQueries({ queryKey: ["admin", "analytics"] });
+      void client.invalidateQueries({ queryKey: ["admin", "activity"] });
     },
   });
   const {
@@ -288,6 +290,7 @@ export function WholesaleForm({
 }
 
 export function ContactForm() {
+  const client = useQueryClient();
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const [token, setToken] = useState("");
   const [revision, setRevision] = useState(0);
@@ -312,6 +315,12 @@ export function ContactForm() {
         requestKey,
         turnstileToken: token,
       }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["history"] });
+      void client.invalidateQueries({ queryKey: ["admin", "enquiries"] });
+      void client.invalidateQueries({ queryKey: ["admin", "analytics"] });
+      void client.invalidateQueries({ queryKey: ["admin", "activity"] });
+    },
     onSettled: () => {
       setToken("");
       setRevision((v) => v + 1);

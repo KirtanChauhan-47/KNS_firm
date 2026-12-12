@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
+import type { AnalyticsReport } from "../../shared/analytics";
 
 // Real embedded PostgreSQL, real role switches and RLS. Does not verify managed Supabase Auth/PostgREST.
 const customer = "11111111-1111-4111-8111-111111111111",
@@ -45,7 +54,11 @@ async function asRole(
   try {
     return await db.query(sql, params);
   } finally {
-    await db.exec("reset role;");
+    try {
+      await db.exec("reset role;");
+    } catch {
+      /* Caller rolls back an intentionally failed transaction. Preserve the original error. */
+    }
   }
 }
 beforeAll(async () => {
@@ -73,6 +86,15 @@ beforeAll(async () => {
   await db.query(
     "insert into public.products(id,name,slug,description,category,is_active) values ($1,'Published Test','published-test','Illustrative published test product.','Fresh mushrooms',true),($2,'Draft Test','draft-test','Illustrative unpublished test product.','Dried mushrooms',false)",
     [product, draft],
+  );
+  await db.exec(
+    readFileSync(
+      new URL(
+        "../../supabase/migrations/202612120002_sprint03.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   );
 }, 60000);
 afterAll(async () => {
@@ -407,5 +429,201 @@ describe("actual local migration, grants, RLS and transactions", () => {
     await expect(
       asRole("service_role", null, "select public.purge_activity_events(0)"),
     ).rejects.toThrow();
+  });
+});
+
+async function report(days = 7, top = 5): Promise<AnalyticsReport> {
+  const result = await asRole(
+    "authenticated",
+    admin,
+    "select public.admin_analytics($1,$2) as report",
+    [days, top],
+  );
+  return (result.rows[0] as { report: AnalyticsReport }).report;
+}
+async function addEvent(
+  session: string,
+  type: string,
+  at: string,
+  options: { product?: string; source?: string; dedupe?: string } = {},
+) {
+  await db.query(
+    "insert into public.activity_events(event_type,session_id,page_path,product_id,referrer_source,dedupe_key,created_at) values ($1,$2,'/wholesale',$3,$4,$5,$6)",
+    [
+      type,
+      session,
+      options.product ?? null,
+      options.source ?? null,
+      options.dedupe ?? crypto.randomUUID(),
+      at,
+    ],
+  );
+}
+describe("Sprint 3 actual PostgreSQL reports", () => {
+  beforeEach(async () => {
+    await db.exec(
+      "begin; delete from public.activity_events; delete from public.enquiries; update public.profiles set created_at=now()-interval '100 days';",
+    );
+  });
+  afterEach(async () => {
+    await db.exec("rollback;");
+  });
+  it.each([7, 30, 90])(
+    "zero fills %s IST dates and returns null conversion",
+    async (days) => {
+      const data = await report(days);
+      expect(data).toMatchObject({
+        visitors: 0,
+        pageViews: 0,
+        productViews: 0,
+        users: 0,
+        enquiries: 0,
+        conversion: null,
+        reportingTimezone: "Asia/Kolkata",
+        products: [],
+        sources: [],
+      });
+      expect(data.traffic).toHaveLength(days);
+      expect(data.enquiryTrend).toHaveLength(days);
+      expect(
+        data.traffic.every(
+          (p) => p.visitors === 0 && p.pageViews === 0 && p.productViews === 0,
+        ),
+      ).toBe(true);
+      expect(data.funnel.map((s) => s.value)).toEqual([0, 0, 0, 0]);
+      expect(data.funnel.every((s) => s.percentage === null)).toBe(true);
+    },
+  );
+  it("uses half-open IST boundaries without UTC-day leakage", async () => {
+    const { dateRange } = await report();
+    expect(new Date(dateRange.from).toISOString().slice(11)).toBe(
+      "18:30:00.000Z",
+    );
+    const at = Date.parse(dateRange.from);
+    for (const time of [at - 1, at, at + 1, Date.parse(dateRange.to)])
+      await addEvent(
+        crypto.randomUUID(),
+        "page_view",
+        new Date(time).toISOString(),
+      );
+    const data = await report();
+    expect(data.pageViews).toBe(2);
+    expect(data.traffic[0].pageViews).toBe(2);
+    expect(data.traffic[0].date).toBe(
+      new Date(at + 19800000).toISOString().slice(0, 10),
+    );
+  });
+  it("counts distinct conversion, ordered session funnel and first-source attribution", async () => {
+    const start = Date.parse((await report()).dateRange.from);
+    const at = (n: number) => new Date(start + n * 1000).toISOString();
+    const a = crypto.randomUUID(),
+      b = crypto.randomUUID(),
+      c = crypto.randomUUID();
+    await addEvent(a, "page_view", at(1), { source: "search" });
+    await addEvent(a, "wholesale_view", at(2), { source: "social" });
+    await addEvent(a, "enquiry_started", at(3));
+    // b starts before interaction: it must not count in sequential stage 3.
+    await addEvent(b, "enquiry_started", at(1), { source: "campaign" });
+    await addEvent(b, "product_view", at(2), { product });
+    await addEvent(c, "page_view", at(1));
+    for (let n = 0; n < 2; n++) {
+      const result = await asRole(
+        "service_role",
+        null,
+        "select public.create_enquiry($1::jsonb,null,null) as receipt",
+        [JSON.stringify(payload())],
+      );
+      const reference = (result.rows[0] as { receipt: { reference: string } })
+        .receipt.reference;
+      const lead = await db.query<{ id: string }>(
+        "update public.enquiries set created_at=$1 where reference=$2 returning id",
+        [at(4 + n), reference],
+      );
+      await addEvent(a, "enquiry_submitted", at(4 + n), {
+        dedupe: "enquiry:" + lead.rows[0].id,
+      });
+    }
+    // An unlinked event must never count as a persisted conversion.
+    await addEvent(b, "enquiry_submitted", at(6));
+    const data = await report();
+    expect(data).toMatchObject({
+      visitors: 3,
+      enquiries: 2,
+      conversion: 33.33,
+    });
+    expect(data.funnel.map((s) => s.value)).toEqual([3, 2, 1, 1]);
+    expect(data.sources).toEqual(
+      expect.arrayContaining([
+        { name: "Organic search", value: 1 },
+        { name: "Campaign", value: 1 },
+        { name: "Direct or unknown", value: 1 },
+      ]),
+    );
+    expect(data.sources.reduce((sum, s) => sum + s.value, 0)).toBe(
+      data.visitors,
+    );
+    expect(data.enquiryProducts).toEqual([
+      { name: "Published Test", value: 2 },
+    ]);
+  });
+  it("counts customers without admins and reports historical inactive product top N", async () => {
+    await db.exec("update public.profiles set created_at=now();");
+    const at = new Date().toISOString();
+    await addEvent(crypto.randomUUID(), "product_view", at, { product });
+    await addEvent(crypto.randomUUID(), "product_view", at, { product });
+    await addEvent(crypto.randomUUID(), "product_view", at, { product: draft });
+    await db.query("update public.products set is_active=false where id=$1", [
+      product,
+    ]);
+    const data = await report(7, 1);
+    expect(data.users).toBe(2);
+    expect(data.products).toEqual([
+      { id: product, name: "Published Test", value: 2 },
+    ]);
+  });
+  it("paginates sanitized activity with exact filters and bounds", async () => {
+    const at = new Date().toISOString();
+    for (let n = 0; n < 3; n++)
+      await addEvent(crypto.randomUUID(), "whatsapp_clicked", at);
+    await addEvent(crypto.randomUUID(), "product_view", at, { product });
+    const result = await asRole(
+      "authenticated",
+      admin,
+      "select public.admin_activity(7,2,2,'whatsapp_clicked') as activity",
+    );
+    const activity = (
+      result.rows[0] as {
+        activity: { items: unknown[]; total: number; page: number };
+      }
+    ).activity;
+    expect(activity).toMatchObject({ total: 3, page: 2 });
+    expect(activity.items).toHaveLength(1);
+    expect(JSON.stringify(activity)).not.toMatch(
+      /session_id|email|metadata|user_id|example.test/,
+    );
+    await expect(
+      asRole(
+        "authenticated",
+        admin,
+        "select public.admin_activity(7,0,20,null)",
+      ),
+    ).rejects.toThrow();
+  });
+  it("denies report execution to anon and customers and validates database inputs", async () => {
+    for (const sql of [
+      "select public.admin_analytics()",
+      "select public.admin_activity()",
+    ]) {
+      await expect(asRole("anon", null, sql)).rejects.toThrow(
+        /permission denied/,
+      );
+      // A failed PostgreSQL statement aborts the transaction; restore it for the next check.
+      await db.exec("rollback; begin;");
+      await expect(asRole("authenticated", customer, sql)).rejects.toThrow(
+        /Administrator required/,
+      );
+      await db.exec("rollback; begin;");
+    }
+    await expect(report(365)).rejects.toThrow(/Invalid reporting/);
   });
 });

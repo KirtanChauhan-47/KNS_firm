@@ -235,7 +235,7 @@ export const eventInput = tracking
     event_type: z.enum(clientEventTypes),
     product_id: uuid.optional(),
     referrer_source: z
-      .enum(["direct", "search", "social", "referral"])
+      .enum(["direct", "search", "social", "referral", "campaign", "other"])
       .optional(),
     metadata: z
       .object({
@@ -258,3 +258,29 @@ export type EventInput = z.infer<typeof eventInput>;
 export type ListQuery = z.infer<typeof pagination>;
 export type ProductQuery = z.infer<typeof productQuery>;
 export type EnquiryQuery = z.infer<typeof enquiryQuery>;
+
+export const analyticsQuery = z
+  .object({
+    range: z.enum(["7d", "30d", "90d"]).default("30d"),
+    timezone: z.literal("Asia/Kolkata").default("Asia/Kolkata"),
+    top: z.coerce.number().int().min(1).max(20).default(5),
+  })
+  .strict();
+export const activityQuery = z
+  .object({
+    range: analyticsQuery.shape.range,
+    timezone: analyticsQuery.shape.timezone,
+    page: pagination.shape.page,
+    pageSize: pagination.shape.pageSize,
+    type: z
+      .enum([
+        "user_registered",
+        "enquiry_submitted",
+        "product_view",
+        "whatsapp_clicked",
+      ])
+      .optional(),
+  })
+  .strict();
+export type AnalyticsQuery = z.infer<typeof analyticsQuery>;
+export type ActivityQuery = z.infer<typeof activityQuery>;

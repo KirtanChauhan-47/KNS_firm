@@ -10,6 +10,7 @@ import { api } from "./api";
 import type { IntegratedServices, ListOptions, Page } from "./pagination";
 import { authError, authRedirect, requireSupabase, supabase } from "./supabase";
 import { track, trackingContext } from "../features/analytics/tracking";
+import type { AnalyticsReport, ActivityEntry } from "../../../shared/analytics";
 
 interface ProductDto {
   id: string;
@@ -26,6 +27,7 @@ interface ProductDto {
   is_active: boolean;
 }
 interface ProfileDto {
+  phone?: string;
   id: string;
   full_name: string;
   company_name: string;
@@ -73,6 +75,7 @@ export const productFromDto = (p: ProductDto): Product => ({
   active: p.is_active,
 });
 const profileFromDto = (p: ProfileDto): Profile => ({
+  phone: p.phone,
   id: p.id,
   name: p.full_name,
   company: p.company_name,
@@ -102,7 +105,7 @@ const enquiryFromDto = (e: EnquiryDto): Enquiry => ({
     frequency: i.frequency,
   })),
 });
-const queryString = (q: ListOptions) => {
+const queryString = (q: ListOptions & { range?: string; type?: string }) => {
   const params = new URLSearchParams();
   Object.entries(q).forEach(([key, value]) => {
     if (value !== undefined && value !== "")
@@ -131,6 +134,10 @@ async function allPages<T>(
 }
 export function createRealServices(): IntegratedServices {
   const pages: IntegratedServices["pages"] = {
+    activity: (range, q) =>
+      api<Page<ActivityEntry>>(
+        "/admin/activity" + queryString({ ...q, range: range + "d" }),
+      ),
     async products(q, admin = false) {
       return mapPage(
         await api<Page<ProductDto>>(
@@ -365,20 +372,12 @@ export function createRealServices(): IntegratedServices {
     },
     adminUsers: { list: () => allPages((q) => pages.users(q)) },
     analytics: {
-      summary: async () => {
-        throw new ServiceError(
-          "ANALYTICS_UNAVAILABLE",
-          "Analytics aggregation is planned for Sprint 3.",
-        );
-      },
+      summary: (range) =>
+        api<AnalyticsReport>("/admin/analytics?range=" + range + "d"),
     },
     activity: {
-      recent: async () => {
-        throw new ServiceError(
-          "ANALYTICS_UNAVAILABLE",
-          "Activity reporting is planned for Sprint 3.",
-        );
-      },
+      recent: async (range) =>
+        (await pages.activity(range, { page: 1, pageSize: 20 })).items,
     },
   };
 }

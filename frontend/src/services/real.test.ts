@@ -183,7 +183,7 @@ describe("real frontend services", () => {
     expect(body).not.toHaveProperty("user_id");
     expect(body).not.toHaveProperty("status");
   });
-  it("updates products by UUID and keeps analytics unavailable", async () => {
+  it("updates products by UUID and calls real analytics and activity endpoints", async () => {
     mocks.api.mockResolvedValue(product);
     const services = createRealServices();
     await services.products.save(
@@ -206,8 +206,22 @@ describe("real frontend services", () => {
       "/admin/products/" + id,
       expect.objectContaining({ method: "PATCH" }),
     );
-    await expect(services.analytics.summary(30, false)).rejects.toMatchObject({
-      code: "ANALYTICS_UNAVAILABLE",
+    mocks.api.mockResolvedValue({ visitors: 0 });
+    expect(await services.analytics.summary(30, false)).toEqual({
+      visitors: 0,
     });
+    expect(mocks.api).toHaveBeenLastCalledWith("/admin/analytics?range=30d");
+    await services.pages.activity(7, {
+      page: 2,
+      pageSize: 10,
+      type: "product_view",
+    });
+    expect(mocks.api).toHaveBeenLastCalledWith(
+      "/admin/activity?page=2&pageSize=10&type=product_view&range=7d",
+    );
+    mocks.api.mockRejectedValue(new Error("Unavailable"));
+    await expect(services.analytics.summary(30, false)).rejects.toThrow(
+      "Unavailable",
+    );
   });
 });

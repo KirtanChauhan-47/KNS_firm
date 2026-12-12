@@ -27,6 +27,7 @@ export interface Product {
 export type ProductDraft = Omit<Product, "slug">;
 
 export interface Profile {
+  phone?: string;
   id: string;
   name: string;
   company: string;
@@ -82,6 +83,7 @@ export interface TrafficPoint {
   date: string;
   visitors: number;
   pageViews: number;
+  productViews?: number;
 }
 export interface Count {
   name: string;
@@ -93,11 +95,23 @@ export interface Analytics {
   productViews: number;
   users: number;
   enquiries: number;
-  conversion: number;
+  conversion: number | null;
   traffic: TrafficPoint[];
   products: Count[];
   sources: Count[];
   funnel: Count[];
+  reportingTimezone?: string;
+  generatedAt?: string;
+  availability?: {
+    trackingEnabled: boolean;
+    retentionDays: number;
+    oldestEvent: string | null;
+    limitations: string;
+  };
+  enquiryStatus?: Count[];
+  enquiryBusinessTypes?: Count[];
+  enquiryProducts?: Count[];
+  enquiryTrend?: { date: string; value: number }[];
 }
 export interface Activity extends Receipt {
   label: string;

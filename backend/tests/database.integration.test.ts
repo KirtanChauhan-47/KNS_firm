@@ -15,6 +15,36 @@ const tag = "integration-" + crypto.randomUUID();
 describe.skipIf(!enabled)(
   "live managed Supabase integration (isolated test project only)",
   () => {
+    it("serves bounded admin reports and denies public/customer RPC reads", async () => {
+      for (const db of [publicDb, customer]) {
+        expect(
+          (await db.rpc("admin_analytics", { p_days: 7, p_top: 5 })).error,
+        ).not.toBeNull();
+        expect(
+          (
+            await db.rpc("admin_activity", {
+              p_days: 7,
+              p_page: 1,
+              p_page_size: 5,
+            })
+          ).error,
+        ).not.toBeNull();
+      }
+      const report = await admin.rpc("admin_analytics", {
+        p_days: 7,
+        p_top: 5,
+      });
+      expect(report.error).toBeNull();
+      expect(report.data.traffic).toHaveLength(7);
+      expect(report.data.reportingTimezone).toBe("Asia/Kolkata");
+      const activity = await admin.rpc("admin_activity", {
+        p_days: 7,
+        p_page: 1,
+        p_page_size: 5,
+      });
+      expect(activity.error).toBeNull();
+      expect(activity.data.items.length).toBeLessThanOrEqual(5);
+    });
     beforeAll(async () => {
       const required = [
         "TEST_SUPABASE_URL",

@@ -65,11 +65,11 @@ test("account restores on reload, shows owned history and denies admin", async (
   );
   await page.goto("/admin");
   await expect(
-    page.getByRole("heading", { name: "This account cannot open that page." }),
+    page.getByRole("heading", { name: "This page is for administrators." }),
   ).toBeVisible();
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login\?notice=signed-out$/);
   await page.goto("/account/enquiries");
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -96,7 +96,7 @@ test("admin pagination, status persistence and product publication", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, true);
   await expect(
-    page.getByRole("heading", { name: "Analytics not yet available" }),
+    page.getByRole("heading", { name: "Daily website traffic" }),
   ).toBeVisible();
   await expect(page.getByText("Show sample data")).toHaveCount(0);
   await page.getByRole("link", { name: "Users", exact: true }).click();

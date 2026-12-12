@@ -94,7 +94,7 @@ export function analyticsFor(range: DateRange, sample: boolean): Analytics {
       productViews: 0,
       users: 0,
       enquiries: 0,
-      conversion: 0,
+      conversion: null,
       traffic: [],
       products: [],
       sources: [],
@@ -108,20 +108,23 @@ export function analyticsFor(range: DateRange, sample: boolean): Analytics {
       date: dateBefore(day).slice(0, 10),
       visitors,
       pageViews: visitors + 15 + ((day * 7) % 28),
+      productViews: Math.floor((visitors + 15 + ((day * 7) % 28)) * 0.51),
     };
   });
   const visitors = traffic.reduce((sum, item) => sum + item.visitors, 0);
   const pageViews = traffic.reduce((sum, item) => sum + item.pageViews, 0);
-  const productViews = Math.floor(pageViews * 0.51);
+  const productViews = traffic.reduce(
+    (sum, item) => sum + item.productViews,
+    0,
+  );
   const enquiries = Math.floor(visitors * 0.045);
-  const converted = Math.floor(enquiries * 0.18);
   return {
     visitors,
     pageViews,
     productViews,
     users: Math.floor(visitors * 0.07),
     enquiries,
-    conversion: enquiries ? (converted / enquiries) * 100 : 0,
+    conversion: visitors ? (enquiries / visitors) * 100 : null,
     traffic,
     products: [
       { name: "Fresh oyster", value: Math.floor(productViews * 0.58) },
@@ -135,15 +138,22 @@ export function analyticsFor(range: DateRange, sample: boolean): Analytics {
       },
     ],
     sources: [
-      { name: "Direct", value: 48 },
-      { name: "Search", value: 32 },
-      { name: "Referral", value: 20 },
+      { name: "Direct or unknown", value: Math.floor(visitors * 0.48) },
+      { name: "Organic search", value: Math.floor(visitors * 0.32) },
+      {
+        name: "Referral",
+        value:
+          visitors - Math.floor(visitors * 0.48) - Math.floor(visitors * 0.32),
+      },
     ],
     funnel: [
-      { name: "Received", value: enquiries },
-      { name: "Qualified", value: Math.floor(enquiries * 0.7) },
-      { name: "Quoted", value: Math.floor(enquiries * 0.46) },
-      { name: "Converted", value: converted },
+      { name: "Tracked sessions", value: visitors },
+      {
+        name: "Product or wholesale interaction",
+        value: Math.floor(visitors * 0.5),
+      },
+      { name: "Enquiry started", value: enquiries * 2 },
+      { name: "Enquiry submitted", value: enquiries },
     ],
   };
 }

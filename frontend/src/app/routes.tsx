@@ -119,6 +119,11 @@ export function AppRoutes() {
             <Route path="forgot-password" element={<ForgotPassword />} />
             <Route path="reset-password" element={<ResetPassword />} />
             <Route path="auth/callback" element={<AuthCallback />} />
+            <Route element={<RequireRole />}>
+              <Route path="profile" element={<AccountLayout />}>
+                <Route index element={<AccountOverview />} />
+              </Route>
+            </Route>
             <Route element={<RequireRole role="customer" />}>
               <Route path="account" element={<AccountLayout />}>
                 <Route index element={<AccountOverview />} />

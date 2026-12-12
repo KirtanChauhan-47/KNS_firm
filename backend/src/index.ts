@@ -18,6 +18,9 @@ export function createApp(overrides: Partial<Dependencies> = {}) {
   app.use("*", async (c, next) => {
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Cache-Control", "no-store");
+    c.header("Referrer-Policy", "no-referrer");
+    c.header("X-Frame-Options", "DENY");
+    c.header("X-Robots-Tag", "noindex, nofollow");
     await next();
   });
   app.use("/api/*", cors);

@@ -1,18 +1,11 @@
-import {
-  ArrowUpRight,
-  Mail,
-  MapPin,
-  Menu,
-  Phone,
-  UserRound,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Mail, MapPin, Menu, Phone, X } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { business, navigation } from "../../config/site";
 import { Button } from "../ui/button";
 
 import { AnalyticsPreferences } from "../../features/analytics/preferences";
+import { AccountControl } from "../../features/auth/account-control";
 
 function Wordmark() {
   return (
@@ -70,9 +63,7 @@ function Header() {
             </NavLink>
           ))}
           <div className="mobile-actions">
-            <NavLink to="/account" onClick={() => setOpen(false)}>
-              Account
-            </NavLink>
+            <AccountControl onNavigate={() => setOpen(false)} />
             <Button asChild>
               <Link to="/wholesale#enquiry" onClick={() => setOpen(false)}>
                 Request a Quote <ArrowUpRight size={16} />
@@ -81,9 +72,7 @@ function Header() {
           </div>
         </nav>
         <div className="nav-actions">
-          <Link to="/account" className="icon-button" aria-label="Account">
-            <UserRound size={19} />
-          </Link>
+          <AccountControl />
           <Button asChild>
             <Link to="/wholesale#enquiry">
               Request a Quote <ArrowUpRight size={15} aria-hidden="true" />
@@ -117,7 +106,7 @@ function Footer() {
             <h2>Company</h2>
             <Link to="/about">About Us</Link>
             <Link to="/contact">Contact</Link>
-            <Link to="/account">Customer Account</Link>
+            <Link to="/profile">Account details</Link>
           </nav>
           <div className="footer-contact">
             <h2>Get in touch</h2>

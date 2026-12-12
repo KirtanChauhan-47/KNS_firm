@@ -8,6 +8,7 @@ import type {
   Repository,
 } from "../types/index";
 import { ApiError, databaseError } from "../utils/errors";
+import type { AnalyticsReport, ActivityEntry } from "../../../shared/analytics";
 
 const profileFields =
   "id,full_name,company_name,phone,email,role,created_at,updated_at";
@@ -30,6 +31,34 @@ export function createRepository(env: Bindings, token?: string): Repository {
     };
   }
   return {
+    async analytics(query) {
+      const { data, error } = await db.rpc("admin_analytics", {
+        p_days: Number(query.range.slice(0, -1)),
+        p_top: query.top,
+      });
+      databaseError(error);
+      const report = data as AnalyticsReport;
+      return {
+        ...report,
+        availability: {
+          ...report.availability,
+          trackingEnabled:
+            env.TRACKING_ENABLED === "true" &&
+            !["development", "test"].includes(env.APP_ENV ?? ""),
+          retentionDays: Number(env.EVENT_RETENTION_DAYS ?? 90),
+        },
+      };
+    },
+    async activity(query) {
+      const { data, error } = await db.rpc("admin_activity", {
+        p_days: Number(query.range.slice(0, -1)),
+        p_page: query.page,
+        p_page_size: query.pageSize,
+        p_type: query.type ?? null,
+      });
+      databaseError(error);
+      return data as Page<ActivityEntry>;
+    },
     async profile(id) {
       const { data, error } = await db
         .from("profiles")

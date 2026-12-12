@@ -1,5 +1,11 @@
 import type { Services } from "./contracts";
-import type { Enquiry, Product, Profile } from "../types/domain";
+import type {
+  Activity,
+  DateRange,
+  Enquiry,
+  Product,
+  Profile,
+} from "../types/domain";
 export interface ListOptions {
   page?: number;
   pageSize?: number;
@@ -18,6 +24,11 @@ export interface Page<T> {
 }
 export interface IntegratedServices extends Services {
   pages: {
+    activity(
+      range: DateRange,
+      query: { page: number; pageSize: number; type?: string },
+      sample?: boolean,
+    ): Promise<Page<Activity>>;
     products(query: ListOptions, admin?: boolean): Promise<Page<Product>>;
     enquiries(
       query: ListOptions,
@@ -42,6 +53,9 @@ export function previewPagination(base: Services): IntegratedServices {
   return {
     ...base,
     pages: {
+      async activity(range, q, sample = false) {
+        return paginate(await base.activity.recent(range, sample), q);
+      },
       async products(q, admin = false) {
         const all = await (admin
           ? base.products.adminList()

@@ -11,6 +11,7 @@ import type {
   Repository,
 } from "../src/types/index";
 import { ApiError } from "../src/utils/errors";
+import type { AnalyticsReport } from "../../shared/analytics";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const profile: Profile = {
@@ -94,6 +95,13 @@ function request(
 beforeEach(() => {
   role = "customer";
   repo = {
+    analytics: vi.fn(async () => ({ visitors: 0 }) as AnalyticsReport),
+    activity: vi.fn(async (q) => ({
+      items: [],
+      total: 0,
+      page: q.page,
+      pageSize: q.pageSize,
+    })),
     profile: vi.fn(async () => ({ ...profile, role })),
     products: vi.fn(async (q) => ({
       items: [product],
@@ -461,15 +469,78 @@ describe("Worker API", () => {
       dependencies.turnstile({ APP_ENV: "production" }, "token", id),
     ).rejects.toMatchObject({ status: 503 });
   });
-  it("reserves analytics without fabricated metrics", async () => {
+  it("authorizes bounded analytics and paginated activity without fallbacks", async () => {
+    for (const path of ["/admin/analytics", "/admin/activity"]) {
+      expect((await request(path)).status).toBe(401);
+      expect(
+        (await request(path, "GET", undefined, "valid-token")).status,
+      ).toBe(403);
+    }
     role = "admin";
     expect(
       (await request("/admin/analytics", "GET", undefined, "valid-token"))
         .status,
-    ).toBe(501);
+    ).toBe(200);
     expect(
       (await request("/admin/activity", "GET", undefined, "valid-token"))
         .status,
-    ).toBe(501);
+    ).toBe(200);
+    await request(
+      "/admin/analytics?range=7d&top=2",
+      "GET",
+      undefined,
+      "valid-token",
+    );
+    expect(repo.analytics).toHaveBeenLastCalledWith({
+      range: "7d",
+      timezone: "Asia/Kolkata",
+      top: 2,
+    });
+    await request(
+      "/admin/activity?range=90d&page=2&pageSize=5&type=product_view",
+      "GET",
+      undefined,
+      "valid-token",
+    );
+    expect(repo.activity).toHaveBeenLastCalledWith({
+      range: "90d",
+      timezone: "Asia/Kolkata",
+      page: 2,
+      pageSize: 5,
+      type: "product_view",
+    });
+    for (const query of ["range=365d", "timezone=UTC", "top=21"])
+      expect(
+        (
+          await request(
+            "/admin/analytics?" + query,
+            "GET",
+            undefined,
+            "valid-token",
+          )
+        ).status,
+      ).toBe(400);
+    for (const query of ["type=user_login", "pageSize=101", "page=0"])
+      expect(
+        (
+          await request(
+            "/admin/activity?" + query,
+            "GET",
+            undefined,
+            "valid-token",
+          )
+        ).status,
+      ).toBe(400);
+    vi.mocked(repo.analytics).mockRejectedValue(
+      new Error("private SQL failure"),
+    );
+    const failed = await request(
+      "/admin/analytics",
+      "GET",
+      undefined,
+      "valid-token",
+    );
+    expect(failed.status).toBe(503);
+    expect(await failed.text()).not.toContain("private SQL");
   });
 });

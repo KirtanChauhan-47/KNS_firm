@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { adminOnly, authenticated } from "../middleware/authorization";
 import { jsonBody, validate } from "../middleware/validation";
 import {
+  analyticsQuery,
+  activityQuery,
   enquiryQuery,
   pagination,
   productInput,
@@ -73,17 +75,17 @@ export const admin = new Hono<AppEnv>()
         ),
     }),
   )
-  .get("/analytics", () => {
-    throw new ApiError(
-      501,
-      "ANALYTICS_UNAVAILABLE",
-      "Analytics aggregation is planned for Sprint 3.",
-    );
-  })
-  .get("/activity", () => {
-    throw new ApiError(
-      501,
-      "ANALYTICS_UNAVAILABLE",
-      "Activity reporting is planned for Sprint 3.",
-    );
-  });
+  .get("/analytics", async (c) =>
+    c.json({
+      data: await c
+        .get("repository")
+        .analytics(validate(analyticsQuery, c.req.query())),
+    }),
+  )
+  .get("/activity", async (c) =>
+    c.json({
+      data: await c
+        .get("repository")
+        .activity(validate(activityQuery, c.req.query())),
+    }),
+  );

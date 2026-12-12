@@ -87,6 +87,7 @@ function ProductEditor({ item, close }: { item?: Product; close: () => void }) {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: keys.adminProducts });
       void client.invalidateQueries({ queryKey: keys.products });
+      void client.invalidateQueries({ queryKey: ["admin", "analytics"] });
       close();
     },
   });
