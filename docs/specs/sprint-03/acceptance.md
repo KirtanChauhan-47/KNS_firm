@@ -1,5 +1,10 @@
 # Sprint 3 acceptance
 
+## Mushroom powder image follow-up — 2026-12-13
+
+- The targeted Mushroom powder product returns `/images/powder.webp`, descriptive alt text and an illustrative caption through the public API.
+- The existing deployed image loads successfully on its catalogue card and product detail at desktop and 320 px; other product fields remain unchanged. Run root verification and record the live smoke result in handover.
+
 ## Custom-domain preparation — 2026-12-13
 
 - Production CORS permits exactly the apex frontend and stable Pages origin; preflight and bearer-header support remain intact, unapproved origins remain denied.

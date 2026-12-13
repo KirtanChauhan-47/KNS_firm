@@ -1,5 +1,11 @@
 # Sprint 3 handover
 
+## Mushroom powder product image — 2026-12-13
+
+Owner requested an image for the existing Mushroom powder product. Reused the already deployed Sprint 1 illustrative `/images/powder.webp` asset, updating only the identified product's image URL, descriptive alt text and illustrative caption in the existing database. All other product fields were compared before/after and preserved. No application change, new image generation, deployment, domain/DNS change or tracking change was needed.
+
+`npm.cmd run verify` passed strict types/lint, **83 tests**, frontend production build and Worker dry run. Targeted live browser smoke passed the catalogue card and product detail at **1280 px and 320 px**: image loaded with nonzero natural dimensions, layout stayed within the viewport, descriptive alt text matched and the detail caption remained explicitly illustrative. Public API/image requests returned 200. No new tests or fixtures were added for this content-only update.
+
 ## Custom-domain preparation — 2026-12-13
 
 Owner-authorised preparation completed without switching the apex. Production CORS allows exactly `https://krishnanarmadaagro.com` and `https://kns-agro-web.pages.dev`. New versioned `frontend/.env.production` contains only public canonical/API defaults (`https://krishnanarmadaagro.com`, `https://api.krishnanarmadaagro.com/api`) and tracking/preview false; private local files remain ignored. Existing provider keys, server secrets, auth/authorization code, CSP and routing safeguards were preserved. The API custom-domain attachment configured by the owner survived the Worker redeployment unchanged.
