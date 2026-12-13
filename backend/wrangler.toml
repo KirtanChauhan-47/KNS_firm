@@ -1,4 +1,5 @@
 name = "kns-agro-api"
+account_id = "5eb343d87d03957c7e64e22f2459df18"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = true
@@ -28,7 +29,7 @@ name = "kns-agro-api"
 
 [env.production.vars]
 APP_ENV = "production"
-ALLOWED_ORIGINS = ""
+ALLOWED_ORIGINS = "https://krishnanarmadaagro.com,https://kns-agro-web.pages.dev"
 TRACKING_ENABLED = "false"
 EVENT_RETENTION_DAYS = "90"
 

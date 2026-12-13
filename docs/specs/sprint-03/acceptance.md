@@ -1,5 +1,24 @@
 # Sprint 3 acceptance
 
+## Mushroom powder image follow-up — 2026-12-13
+
+- The targeted Mushroom powder product returns `/images/powder.webp`, descriptive alt text and an illustrative caption through the public API.
+- The existing deployed image loads successfully on its catalogue card and product detail at desktop and 320 px; other product fields remain unchanged. Run root verification and record the live smoke result in handover.
+
+## Custom-domain preparation — 2026-12-13
+
+- Production CORS permits exactly the apex frontend and stable Pages origin; preflight and bearer-header support remain intact, unapproved origins remain denied.
+- Versioned frontend production defaults use the apex canonical URL and custom API `/api`, with tracking and preview disabled. Preserve existing public Supabase/Turnstile keys and all backend secrets.
+- Root verification/browser smoke and deployed Pages checks cover custom API connectivity, CSP, canonical metadata, private-route guards and authentication configuration. Do not claim new-site apex acceptance before attachment.
+- Confirm `knas` settings/version and apex attachment remain unchanged, and the owner's API custom-domain attachment survives deployment. No DNS/domain mutation is authorised. Record results, pushed commit and exact final switch/rollback instructions in handover.
+
+## Deployment follow-up — 2026-12-13
+
+- Confirm local release code matches GitHub main; inspect ignored environment configuration without logging credentials.
+- Run root verification and browser smoke; deploy ordinary production builds to distinct Worker/Pages resources with exact CORS, existing Supabase, preview/tracking disabled and fail-closed abuse protection.
+- Check temporary URLs, direct SPA routes, headers, public catalogue, guest/customer/admin authorization and enquiry controls. Record genuine live results separately from fixtures and identify any manual Turnstile/Auth/email blockers.
+- Record Supabase dashboard settings and a concrete future custom-domain cutover/rollback procedure. Verify `knas`, domain mapping and billing are unchanged.
+
 Record results and limitations in handover.md; fixtures are not managed-service evidence.
 
 ## Final local results

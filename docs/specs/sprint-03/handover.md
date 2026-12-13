@@ -1,5 +1,37 @@
 # Sprint 3 handover
 
+## README simplification — 2026-12-13
+
+Owner requested the GitHub README contain only the business description and technology stack. Replaced the default-branch README in commit `ab5f63f` and independently fetched it to confirm the exact content. Synced main into the existing deployment branch while retaining its configuration. Root `npm.cmd run verify` passed strict types/lint, 83 tests and production builds; README formatting passed. Browser smoke is not applicable to this documentation-only change; no application or deployment was modified.
+
+## Mushroom powder product image — 2026-12-13
+
+Owner requested an image for the existing Mushroom powder product. Reused the already deployed Sprint 1 illustrative `/images/powder.webp` asset, updating only the identified product's image URL, descriptive alt text and illustrative caption in the existing database. All other product fields were compared before/after and preserved. No application change, new image generation, deployment, domain/DNS change or tracking change was needed.
+
+`npm.cmd run verify` passed strict types/lint, **83 tests**, frontend production build and Worker dry run. Targeted live browser smoke passed the catalogue card and product detail at **1280 px and 320 px**: image loaded with nonzero natural dimensions, layout stayed within the viewport, descriptive alt text matched and the detail caption remained explicitly illustrative. Public API/image requests returned 200. No new tests or fixtures were added for this content-only update.
+
+## Custom-domain preparation — 2026-12-13
+
+Owner-authorised preparation completed without switching the apex. Production CORS allows exactly `https://krishnanarmadaagro.com` and `https://kns-agro-web.pages.dev`. New versioned `frontend/.env.production` contains only public canonical/API defaults (`https://krishnanarmadaagro.com`, `https://api.krishnanarmadaagro.com/api`) and tracking/preview false; private local files remain ignored. Existing provider keys, server secrets, auth/authorization code, CSP and routing safeguards were preserved. The API custom-domain attachment configured by the owner survived the Worker redeployment unchanged.
+
+Root `npm.cmd run verify` passed strict types/lint, **83 tests**, production frontend build and Worker dry run. Standard browser suite: **14 passed** after using its intended missing-Turnstile-key production fixture; the first run with the real local widget key had 13 pass/one fixture expectation fail. The final real-key production artifact was restored and matches the deployed asset hashes. Formatting passes with Windows line endings preserved (`prettier --check . --end-of-line auto`); Git whitespace and actual-secret scans passed.
+
+Live checks passed: custom API HTTPS health/catalogue, exact CORS for both origins, authorization-header preflight 204, unapproved origin 403 and invalid bearer 401; **16 deployed Pages routes** with apex canonicals/private guards/security headers, **five 320 px routes**, no CSP/runtime errors, custom API requests and no tracking requests. The same public Supabase/Turnstile configuration was retained. Supabase production Site URL/callbacks and Turnstile apex hostname are owner-confirmed; management settings cannot be independently read with the backend service credential. New-site apex login/callback/enquiry checks follow the approved attachment; the apex still serves the old HTML site.
+
+Worker version `d4dd1272-28b7-4e8b-9b47-1b781470af1e`; Pages deployment `30373b29-a5bf-460b-89c1-ae621dc61fab`. Metadata comparison confirms `knas` settings/version, apex attachment and the owner's API attachment are unchanged. No DNS mutation, apex detachment, database write, paid activation, product cleanup, analytics debugging or extra live rate-limit testing was performed. Keep the old Worker for rollback. See [DOMAIN-CUTOVER.md](../../DOMAIN-CUTOVER.md) for exact approval-gated final switch/rollback instructions and saved versions. Changes are pushed on `chore/cloudflare-deployment` in the existing deployment PR #2.
+
+## Cloudflare deployment follow-up — 2026-12-13
+
+Owner-authorised deployment completed to https://kns-agro-web.pages.dev and https://kns-agro-api.krishna-narmada-agrosolutions.workers.dev/api, with existing Supabase reused. New resources only; no migration/seed, role changes, paid activation, DNS change or modification to `knas`. Existing `knas` settings/deployment metadata and modification timestamp are unchanged; the apex Custom Domain still belongs to `knas`.
+
+Root `npm.cmd run verify` passed strict types/lint, 83 tests, React production build and Worker production dry run after a normal-access rerun resolved the sandbox filesystem restriction. Standard browser suite: **14 passed**. Live checks: API health/catalogue/detail, exact CORS/preflight, guest/invalid-token denial, anonymous managed private-table/report denial; **16 frontend direct routes and five 320 px routes**, headers/guest guards, no runtime errors/preview auth/tracking. Supabase email confirmation remains required. All production tracking switches are false; no Pages analytics tag.
+
+Final root verification passed again with production URLs and finalized Worker configuration. Default formatting reports 57 unchanged CRLF checkout files (`core.autocrlf=true`); the full check with `--end-of-line auto` passes. Changed docs were formatted and Git whitespace checks pass; no unrelated formatting churn was introduced.
+
+The owner created a real Managed Turnstile widget and saved its keys privately; keys were provisioned and Pages rebuilt. Real script loaded 200, and the Worker rejects a missing token with `TURNSTILE_REQUIRED`. The managed widget did not auto-complete headlessly; no challenge was bypassed. The owner reports saving the exact Pages Site URL and Auth/recovery callbacks and reports manual PASS for homepage/catalogue, contact/Turnstile, customer login/history/logout, admin login/dashboard/users/products/enquiries, registration/verification email and recovery email. These are owner-reported results. The owner's subsequent contact submission was independently confirmed by its supplied reference: exactly one persisted guest contact enquiry, status `new`; no contact contents/reference were committed. CPU/cron/backup restore evidence remains open. The small live rate-limit probe did not produce `429`, so enforcement remains unverified despite correct bindings/salt. Existing public products are illustrative development records, including an entry named “Illustrative Draft Product” whose publication flag is currently on; review these before domain launch. No live database-writing integration suite was run against the reused database.
+
+See [complete deployment evidence and exact domain cutover/rollback instructions](../../DEPLOYMENT-2026-12-13.md). Application source matched GitHub main `618ef2c` and successful push CI run `49029789903`; only deployment configuration/docs changed during this follow-up. The older local-only delivery status below is retained as historical sprint evidence.
+
 ## GitHub completion follow-up — 2026-12-13
 
 The owner confirms Sprints 1–3 are completed and manually tested locally. Optional visitor analytics debugging is deliberately deferred until after deployment. Visitor tracking remains disabled in all versioned environments/examples; the ignored local frontend/backend tracking flags were also set to false without committing private configuration.
