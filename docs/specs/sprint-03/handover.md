@@ -1,5 +1,9 @@
 # Sprint 3 handover
 
+## README simplification — 2026-12-13
+
+Owner requested the GitHub README contain only the business description and technology stack. Replaced the default-branch README in commit `ab5f63f` and independently fetched it to confirm the exact content. Synced main into the existing deployment branch while retaining its configuration. Root `npm.cmd run verify` passed strict types/lint, 83 tests and production builds; README formatting passed. Browser smoke is not applicable to this documentation-only change; no application or deployment was modified.
+
 ## Mushroom powder product image — 2026-12-13
 
 Owner requested an image for the existing Mushroom powder product. Reused the already deployed Sprint 1 illustrative `/images/powder.webp` asset, updating only the identified product's image URL, descriptive alt text and illustrative caption in the existing database. All other product fields were compared before/after and preserved. No application change, new image generation, deployment, domain/DNS change or tracking change was needed.
