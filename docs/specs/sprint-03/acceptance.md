@@ -1,5 +1,12 @@
 # Sprint 3 acceptance
 
+## Deployment follow-up — 2026-12-13
+
+- Confirm local release code matches GitHub main; inspect ignored environment configuration without logging credentials.
+- Run root verification and browser smoke; deploy ordinary production builds to distinct Worker/Pages resources with exact CORS, existing Supabase, preview/tracking disabled and fail-closed abuse protection.
+- Check temporary URLs, direct SPA routes, headers, public catalogue, guest/customer/admin authorization and enquiry controls. Record genuine live results separately from fixtures and identify any manual Turnstile/Auth/email blockers.
+- Record Supabase dashboard settings and a concrete future custom-domain cutover/rollback procedure. Verify `knas`, domain mapping and billing are unchanged.
+
 Record results and limitations in handover.md; fixtures are not managed-service evidence.
 
 ## Final local results

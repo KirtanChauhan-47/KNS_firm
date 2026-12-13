@@ -1,5 +1,7 @@
 # Sprint 3 specification
 
+Deployment follow-up authorised by the owner on 2026-12-13: deploy the completed Sprints 1–3 to a new Cloudflare Worker and a new Pages application using the existing Supabase project. Configure production origins/secrets and SPA routing; keep visitor tracking disabled and all security controls intact. Verify pushed source, production builds and temporary URLs. Do not modify the existing `knas` Worker, DNS, custom-domain mapping or billing. Use existing Wrangler OAuth permissions; report any precise missing permission and dashboard-only steps. No new features or database reseeding.
+
 Authorised by the supplied Sprint_3_Updated_With_Account_UX.md, 2026-12-12. Local implementation and deployment preparation only; no push, remote migrations, production deployment, DNS change or paid activation.
 
 | ID    | Requirement                                                                                                                                                                                                                                                                          |

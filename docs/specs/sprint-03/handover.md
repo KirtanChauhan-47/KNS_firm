@@ -1,5 +1,17 @@
 # Sprint 3 handover
 
+## Cloudflare deployment follow-up — 2026-12-13
+
+Owner-authorised deployment completed to https://kns-agro-web.pages.dev and https://kns-agro-api.krishna-narmada-agrosolutions.workers.dev/api, with existing Supabase reused. New resources only; no migration/seed, role changes, paid activation, DNS change or modification to `knas`. Existing `knas` settings/deployment metadata and modification timestamp are unchanged; the apex Custom Domain still belongs to `knas`.
+
+Root `npm.cmd run verify` passed strict types/lint, 83 tests, React production build and Worker production dry run after a normal-access rerun resolved the sandbox filesystem restriction. Standard browser suite: **14 passed**. Live checks: API health/catalogue/detail, exact CORS/preflight, guest/invalid-token denial, anonymous managed private-table/report denial; **16 frontend direct routes and five 320 px routes**, headers/guest guards, no runtime errors/preview auth/tracking. Supabase email confirmation remains required. All production tracking switches are false; no Pages analytics tag.
+
+Final root verification passed again with production URLs and finalized Worker configuration. Default formatting reports 57 unchanged CRLF checkout files (`core.autocrlf=true`); the full check with `--end-of-line auto` passes. Changed docs were formatted and Git whitespace checks pass; no unrelated formatting churn was introduced.
+
+The owner created a real Managed Turnstile widget and saved its keys privately; keys were provisioned and Pages rebuilt. Real script loaded 200, and the Worker rejects a missing token with `TURNSTILE_REQUIRED`. The managed widget did not auto-complete headlessly; no bypass or successful automated enquiry is claimed. The owner reports saving the exact Pages Site URL and Auth/recovery callbacks and chose to test authenticated workflows manually. Customer/admin positive workflows, actual human enquiry persistence, confirmation/recovery mail, CPU/cron/backup restore remain pending. The small live rate-limit probe did not produce `429`, so enforcement remains unverified despite correct bindings/salt. Existing public products are illustrative development records, including an entry named “Illustrative Draft Product” whose publication flag is currently on; review these before domain launch. No live database-writing integration suite was run against the reused database.
+
+See [complete deployment evidence and exact domain cutover/rollback instructions](../../DEPLOYMENT-2026-12-13.md). Application source matched GitHub main `618ef2c` and successful push CI run `49029789903`; only deployment configuration/docs changed during this follow-up. The older local-only delivery status below is retained as historical sprint evidence.
+
 ## GitHub completion follow-up — 2026-12-13
 
 The owner confirms Sprints 1–3 are completed and manually tested locally. Optional visitor analytics debugging is deliberately deferred until after deployment. Visitor tracking remains disabled in all versioned environments/examples; the ignored local frontend/backend tracking flags were also set to false without committing private configuration.

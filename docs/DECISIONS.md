@@ -1,5 +1,7 @@
 # Decisions
 
+- ADR-015 (2026-12-13): Owner authorises temporary Cloudflare deployment using the existing Supabase project and locally authenticated client account. Use a new production Worker and Pages Direct Upload application for the verified local production artifact; source remains on GitHub. Direct Upload avoids requiring a new GitHub-to-Cloudflare installation and does not enable automatic builds (a future Git-integrated Pages application would be separate). Keep `knas`, DNS/domain mapping, billing, tracking and security boundaries unchanged. Do not run isolated/destructive integration fixtures against the reused database. Missing Turnstile privileges/keys and Supabase dashboard-only configuration remain explicit acceptance blockers.
+
 Sprint 3 decisions (2026-12-12):
 
 - ADR-012: Bounded PostgreSQL reports with Asia/Kolkata calendar windows, null denominator conversion and a sequential session funnel. Shared typed DTO; no raw event aggregation in Workers. Admin-only fixed-search-path SECURITY DEFINER reporting is necessary to preserve absence of raw-event grants, with trusted-role checks and narrow execution privileges.

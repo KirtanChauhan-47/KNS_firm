@@ -1,5 +1,7 @@
 # Deployment runbook
 
+**Current deployment (2026-12-13):** new production-configured Worker and Pages temporary URLs are live using the existing Supabase project. `knas` and its custom domain remain unchanged. See [the deployment evidence, exact Supabase settings and future domain cutover procedure](DEPLOYMENT-2026-12-13.md). The preparation-only and isolated-staging instructions below are historical guidance; the owner's later deployment instruction expressly authorises reusing the existing Supabase project.
+
 Prepared 2026-12-12. No push, project creation, migration on a remote project, deployment, billing activation or domain/DNS change was performed. The existing HTML site must remain live until staging passes and the owner explicitly approves cutover. Use one frontend Pages app and one backend Worker per environment; admin stays at /admin.
 
 ## Local startup
