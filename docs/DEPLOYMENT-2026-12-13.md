@@ -1,5 +1,7 @@
 # Cloudflare deployment — 2026-12-13
 
+Subsequent custom-domain preparation supersedes the temporary canonical/API configuration in this initial deployment record. See [DOMAIN-CUTOVER.md](DOMAIN-CUTOVER.md). The apex remains attached to the old Worker until separately approved.
+
 The completed Sprint 1–3 application is deployed to new Cloudflare resources using the existing Supabase project. The existing HTML Worker and custom domain remain live and unchanged. The owner reports successful signed-in and email checks, and the human-completed guest contact enquiry was independently confirmed persisted by its supplied reference.
 
 ## URLs and release configuration

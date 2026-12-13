@@ -1,5 +1,7 @@
 # Sprint 3 specification
 
+Custom-domain preparation authorised on 2026-12-13: allow exactly the apex frontend and existing Pages origin, build production frontend canonicals for `https://krishnanarmadaagro.com` and API requests for `https://api.krishnanarmadaagro.com/api`, redeploy the new resources and verify configuration/connectivity. The owner has attached the API custom domain and updated Supabase callbacks/Site URL and Turnstile hostnames. Commit only public production defaults; keep private keys ignored, tracking off and all existing auth/security behavior. Do not detach the apex, mutate DNS, change `knas`, activate billing, clean products, debug analytics or run additional live rate-limit probes. Final apex switch requires a later explicit approval.
+
 Deployment follow-up authorised by the owner on 2026-12-13: deploy the completed Sprints 1–3 to a new Cloudflare Worker and a new Pages application using the existing Supabase project. Configure production origins/secrets and SPA routing; keep visitor tracking disabled and all security controls intact. Verify pushed source, production builds and temporary URLs. Do not modify the existing `knas` Worker, DNS, custom-domain mapping or billing. Use existing Wrangler OAuth permissions; report any precise missing permission and dashboard-only steps. No new features or database reseeding.
 
 Authorised by the supplied Sprint_3_Updated_With_Account_UX.md, 2026-12-12. Local implementation and deployment preparation only; no push, remote migrations, production deployment, DNS change or paid activation.

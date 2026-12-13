@@ -29,7 +29,7 @@ name = "kns-agro-api"
 
 [env.production.vars]
 APP_ENV = "production"
-ALLOWED_ORIGINS = "https://kns-agro-web.pages.dev"
+ALLOWED_ORIGINS = "https://krishnanarmadaagro.com,https://kns-agro-web.pages.dev"
 TRACKING_ENABLED = "false"
 EVENT_RETENTION_DAYS = "90"
 

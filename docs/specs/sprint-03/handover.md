@@ -1,5 +1,15 @@
 # Sprint 3 handover
 
+## Custom-domain preparation — 2026-12-13
+
+Owner-authorised preparation completed without switching the apex. Production CORS allows exactly `https://krishnanarmadaagro.com` and `https://kns-agro-web.pages.dev`. New versioned `frontend/.env.production` contains only public canonical/API defaults (`https://krishnanarmadaagro.com`, `https://api.krishnanarmadaagro.com/api`) and tracking/preview false; private local files remain ignored. Existing provider keys, server secrets, auth/authorization code, CSP and routing safeguards were preserved. The API custom-domain attachment configured by the owner survived the Worker redeployment unchanged.
+
+Root `npm.cmd run verify` passed strict types/lint, **83 tests**, production frontend build and Worker dry run. Standard browser suite: **14 passed** after using its intended missing-Turnstile-key production fixture; the first run with the real local widget key had 13 pass/one fixture expectation fail. The final real-key production artifact was restored and matches the deployed asset hashes. Formatting passes with Windows line endings preserved (`prettier --check . --end-of-line auto`); Git whitespace and actual-secret scans passed.
+
+Live checks passed: custom API HTTPS health/catalogue, exact CORS for both origins, authorization-header preflight 204, unapproved origin 403 and invalid bearer 401; **16 deployed Pages routes** with apex canonicals/private guards/security headers, **five 320 px routes**, no CSP/runtime errors, custom API requests and no tracking requests. The same public Supabase/Turnstile configuration was retained. Supabase production Site URL/callbacks and Turnstile apex hostname are owner-confirmed; management settings cannot be independently read with the backend service credential. New-site apex login/callback/enquiry checks follow the approved attachment; the apex still serves the old HTML site.
+
+Worker version `d4dd1272-28b7-4e8b-9b47-1b781470af1e`; Pages deployment `30373b29-a5bf-460b-89c1-ae621dc61fab`. Metadata comparison confirms `knas` settings/version, apex attachment and the owner's API attachment are unchanged. No DNS mutation, apex detachment, database write, paid activation, product cleanup, analytics debugging or extra live rate-limit testing was performed. Keep the old Worker for rollback. See [DOMAIN-CUTOVER.md](../../DOMAIN-CUTOVER.md) for exact approval-gated final switch/rollback instructions and saved versions. Changes are pushed on `chore/cloudflare-deployment` in the existing deployment PR #2.
+
 ## Cloudflare deployment follow-up — 2026-12-13
 
 Owner-authorised deployment completed to https://kns-agro-web.pages.dev and https://kns-agro-api.krishna-narmada-agrosolutions.workers.dev/api, with existing Supabase reused. New resources only; no migration/seed, role changes, paid activation, DNS change or modification to `knas`. Existing `knas` settings/deployment metadata and modification timestamp are unchanged; the apex Custom Domain still belongs to `knas`.

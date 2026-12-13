@@ -1,5 +1,7 @@
 # Decisions
 
+- ADR-016 (2026-12-13): Prepare the approved custom-domain configuration while continuing to serve the new app on Pages. Track `frontend/.env.production` with public URL/disabled-feature defaults only; retain public provider keys in ignored local/Pages settings and server secrets in the existing Worker. The API custom domain remains dashboard-managed; deploy code/config without publishing domain routes. The old apex attachment on `knas` remains until separately approved cutover. Product/analytics/rate-limit improvements are deferred by the owner.
+
 - ADR-015 (2026-12-13): Owner authorises temporary Cloudflare deployment using the existing Supabase project and locally authenticated client account. Use a new production Worker and Pages Direct Upload application for the verified local production artifact; source remains on GitHub. Direct Upload avoids requiring a new GitHub-to-Cloudflare installation and does not enable automatic builds (a future Git-integrated Pages application would be separate). Keep `knas`, DNS/domain mapping, billing, tracking and security boundaries unchanged. Do not run isolated/destructive integration fixtures against the reused database. Missing Turnstile privileges/keys and Supabase dashboard-only configuration remain explicit acceptance blockers.
 
 Sprint 3 decisions (2026-12-12):
